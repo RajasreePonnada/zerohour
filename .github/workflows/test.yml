@@ -25,6 +25,11 @@ jobs:
       - name: Show Forge version
         run: forge --version
 
+      - name: Install Chainlink contracts
+        run: |
+          git config --global url."https://github.com/".insteadOf "ssh://git@github.com/"
+          npm ci --ignore-scripts
+
       - name: Run Forge fmt
         run: forge fmt --check
 

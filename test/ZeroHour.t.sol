@@ -62,9 +62,7 @@ contract ZeroHourTest is Test {
     }
 
     function _deploy(uint8 flagThreshold) internal returns (ZeroHour z) {
-        z = new ZeroHour(
-            board, rng, releaseTime, endTime, DURATION_MINUTES, BANK_MULTIPLE, KEY_WINDOW, flagThreshold
-        );
+        z = new ZeroHour(board, rng, releaseTime, endTime, DURATION_MINUTES, BANK_MULTIPLE, KEY_WINDOW, flagThreshold);
     }
 
     /// 2 easy (1 min), 3 medium (2 min), 1 hard (3.5 min) = 11.5 min, one spare per box.
@@ -509,9 +507,7 @@ contract ZeroHourTest is Test {
         assertTrue(zh.verifyDraw());
 
         // the spare gets its own fresh deadline
-        vm.expectRevert(
-            abi.encodeWithSelector(ZeroHour.DeadlineNotPassed.selector, releaseTime + 2 * KEY_WINDOW + 1)
-        );
+        vm.expectRevert(abi.encodeWithSelector(ZeroHour.DeadlineNotPassed.selector, releaseTime + 2 * KEY_WINDOW + 1));
         zh.replaceNoShow(EASY, 0);
 
         // the box had one spare and it is used
