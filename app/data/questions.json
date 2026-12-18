@@ -1,0 +1,251 @@
+{
+  "note": "Original sample questions for the ZeroHour demo bank. Box 0 is easy, box 1 medium, box 2 hard.",
+  "boxes": [
+    [
+      {
+        "chapter": "Kinematics",
+        "text": "A car moving at 20 m/s brakes uniformly and stops in 5 s. Find its deceleration."
+      },
+      {
+        "chapter": "Kinematics",
+        "text": "A ball is dropped from rest. How far does it fall in 3 s? Take g = 10 m/s^2."
+      },
+      {
+        "chapter": "Kinematics",
+        "text": "Convert a speed of 72 km/h into m/s."
+      },
+      {
+        "chapter": "Laws of motion",
+        "text": "A 5 kg block is pushed with a net force of 20 N. Find its acceleration."
+      },
+      {
+        "chapter": "Laws of motion",
+        "text": "State Newton's third law and give one everyday example."
+      },
+      {
+        "chapter": "Laws of motion",
+        "text": "A 2 kg body moving at 3 m/s has what momentum?"
+      },
+      {
+        "chapter": "Work and energy",
+        "text": "Find the kinetic energy of a 2 kg body moving at 4 m/s."
+      },
+      {
+        "chapter": "Work and energy",
+        "text": "A 60 W bulb runs for 10 hours. How much energy does it use, in kWh?"
+      },
+      {
+        "chapter": "Work and energy",
+        "text": "How much work is done lifting a 10 kg mass through 2 m? Take g = 10 m/s^2."
+      },
+      {
+        "chapter": "Gravitation",
+        "text": "What is the weight of a 50 kg person on Earth? Take g = 10 m/s^2."
+      },
+      {
+        "chapter": "Gravitation",
+        "text": "How does the gravitational force change if the distance between two masses is doubled?"
+      },
+      {
+        "chapter": "Thermodynamics",
+        "text": "Convert 27 degrees Celsius to kelvin."
+      },
+      {
+        "chapter": "Thermodynamics",
+        "text": "State the first law of thermodynamics in one sentence."
+      },
+      {
+        "chapter": "Waves",
+        "text": "A wave has frequency 50 Hz and wavelength 2 m. Find its speed."
+      },
+      {
+        "chapter": "Waves",
+        "text": "What is the time period of a wave of frequency 25 Hz?"
+      },
+      {
+        "chapter": "Current electricity",
+        "text": "A 12 V battery drives a current through a 4 ohm resistor. Find the current."
+      },
+      {
+        "chapter": "Current electricity",
+        "text": "Two 6 ohm resistors are joined in series. What is the total resistance?"
+      },
+      {
+        "chapter": "Electrostatics",
+        "text": "State Coulomb's law for two point charges."
+      },
+      {
+        "chapter": "Optics",
+        "text": "An object is placed 20 cm from a plane mirror. How far is the image from the object?"
+      },
+      {
+        "chapter": "Modern physics",
+        "text": "Name the three types of radiation emitted in radioactive decay."
+      }
+    ],
+    [
+      {
+        "chapter": "Kinematics",
+        "text": "A projectile is launched at 20 m/s at 30 degrees to the horizontal. Find its time of flight. Take g = 10 m/s^2."
+      },
+      {
+        "chapter": "Kinematics",
+        "text": "A stone is thrown upward at 30 m/s. Find the maximum height reached. Take g = 10 m/s^2."
+      },
+      {
+        "chapter": "Kinematics",
+        "text": "A train accelerates from 10 m/s to 30 m/s over 400 m. Find its acceleration."
+      },
+      {
+        "chapter": "Kinematics",
+        "text": "Two cars start 100 m apart and move toward each other at 15 m/s and 10 m/s. When do they meet?"
+      },
+      {
+        "chapter": "Laws of motion",
+        "text": "A 4 kg block rests on a rough surface with friction coefficient 0.25. Find the minimum horizontal force to move it. Take g = 10 m/s^2."
+      },
+      {
+        "chapter": "Laws of motion",
+        "text": "Two blocks of 3 kg and 2 kg hang over a frictionless pulley. Find the acceleration of the system. Take g = 10 m/s^2."
+      },
+      {
+        "chapter": "Laws of motion",
+        "text": "A 1000 kg car rounds a flat curve of radius 50 m at 10 m/s. Find the friction force required."
+      },
+      {
+        "chapter": "Laws of motion",
+        "text": "A 0.2 kg ball hits a wall at 10 m/s and rebounds at 8 m/s. Find the impulse on the ball."
+      },
+      {
+        "chapter": "Work and energy",
+        "text": "A 2 kg block slides from rest down a frictionless incline 5 m high. Find its speed at the bottom. Take g = 10 m/s^2."
+      },
+      {
+        "chapter": "Work and energy",
+        "text": "A spring of constant 200 N/m is compressed by 0.1 m. Find the energy stored."
+      },
+      {
+        "chapter": "Work and energy",
+        "text": "A pump lifts 100 kg of water through 10 m in 20 s. Find its power output. Take g = 10 m/s^2."
+      },
+      {
+        "chapter": "Rotational motion",
+        "text": "A wheel starts from rest and reaches 20 rad/s in 4 s. Find its angular acceleration and the angle turned."
+      },
+      {
+        "chapter": "Rotational motion",
+        "text": "Find the moment of inertia of a solid disc of mass 2 kg and radius 0.5 m about its axis."
+      },
+      {
+        "chapter": "Rotational motion",
+        "text": "A torque of 6 N m acts on a body of moment of inertia 2 kg m^2. Find the angular acceleration."
+      },
+      {
+        "chapter": "Gravitation",
+        "text": "Find the acceleration due to gravity at a height equal to the Earth's radius above the surface, in terms of g."
+      },
+      {
+        "chapter": "Gravitation",
+        "text": "A satellite orbits close to the Earth's surface. Express its orbital speed in terms of g and R."
+      },
+      {
+        "chapter": "Thermodynamics",
+        "text": "An ideal gas expands at constant pressure of 100 kPa from 2 litres to 5 litres. Find the work done."
+      },
+      {
+        "chapter": "Thermodynamics",
+        "text": "A heat engine absorbs 500 J and rejects 300 J per cycle. Find its efficiency."
+      },
+      {
+        "chapter": "Thermodynamics",
+        "text": "How much heat raises the temperature of 2 kg of water by 10 K? Specific heat is 4200 J/kg K."
+      },
+      {
+        "chapter": "Waves",
+        "text": "A string fixed at both ends is 1 m long and carries waves at 200 m/s. Find its fundamental frequency."
+      },
+      {
+        "chapter": "Waves",
+        "text": "A source of 500 Hz approaches a listener at 20 m/s. Find the frequency heard. Speed of sound is 340 m/s."
+      },
+      {
+        "chapter": "Electrostatics",
+        "text": "Two charges of 2 microcoulomb each are 30 cm apart in air. Find the force between them."
+      },
+      {
+        "chapter": "Electrostatics",
+        "text": "A 10 microfarad capacitor is charged to 100 V. Find the energy stored."
+      },
+      {
+        "chapter": "Electrostatics",
+        "text": "Find the electric field 0.1 m from a point charge of 1 nanocoulomb."
+      },
+      {
+        "chapter": "Current electricity",
+        "text": "Resistors of 3 ohm and 6 ohm are joined in parallel across 12 V. Find the total current."
+      },
+      {
+        "chapter": "Current electricity",
+        "text": "A cell of emf 2 V and internal resistance 0.5 ohm drives a 3.5 ohm resistor. Find the terminal voltage."
+      },
+      {
+        "chapter": "Magnetism",
+        "text": "A straight wire carries 5 A. Find the magnetic field 0.1 m from it."
+      },
+      {
+        "chapter": "Magnetism",
+        "text": "A proton moves at 2 x 10^6 m/s perpendicular to a 0.1 T field. Find the radius of its path."
+      },
+      {
+        "chapter": "Optics",
+        "text": "An object is placed 30 cm from a convex lens of focal length 20 cm. Find the image position."
+      },
+      {
+        "chapter": "Modern physics",
+        "text": "Light of wavelength 400 nm falls on a metal of work function 2 eV. Find the maximum kinetic energy of the photoelectrons."
+      }
+    ],
+    [
+      {
+        "chapter": "Rotational motion",
+        "text": "A solid sphere rolls without slipping down an incline of angle theta. Derive its acceleration and the minimum friction coefficient needed."
+      },
+      {
+        "chapter": "Rotational motion",
+        "text": "A uniform rod of length L pivoted at one end is released from the horizontal. Find the angular speed when it is vertical and the force at the pivot then."
+      },
+      {
+        "chapter": "Laws of motion",
+        "text": "A block of mass m sits on a wedge of mass M and angle theta, all surfaces frictionless. Find the acceleration of the wedge."
+      },
+      {
+        "chapter": "Work and energy",
+        "text": "A particle slides from the top of a smooth sphere of radius R. Find the height at which it leaves the surface."
+      },
+      {
+        "chapter": "Gravitation",
+        "text": "Derive the escape speed from a planet, then find the speed of a body at infinity if it is launched at twice the escape speed."
+      },
+      {
+        "chapter": "Thermodynamics",
+        "text": "One mole of an ideal monatomic gas goes through a cycle of an isothermal expansion, an isochoric cooling and an adiabatic compression. Find the efficiency in terms of the volume ratio."
+      },
+      {
+        "chapter": "Waves",
+        "text": "Two coherent sources 3 wavelengths apart emit in phase. Find the number of maxima on a large circle around them."
+      },
+      {
+        "chapter": "Electrostatics",
+        "text": "A charge q is placed at one corner of a cube. Find the electric flux through each face that does not touch the charge."
+      },
+      {
+        "chapter": "Magnetism",
+        "text": "A conducting rod of length L slides at speed v on rails in a field B, closing a circuit of resistance R. Find the force needed to keep it moving and the power dissipated."
+      },
+      {
+        "chapter": "Modern physics",
+        "text": "An electron in a hydrogen atom drops from n = 4 to n = 2. Find the wavelength emitted and the recoil speed of the atom."
+      }
+    ]
+  ]
+}
