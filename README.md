@@ -1,66 +1,188 @@
-## Foundry
+# ZeroHour
 
-**Foundry is a blazing fast, portable and modular toolkit for Ethereum application development written in Rust.**
+**You can't leak a paper that doesn't exist yet.**
 
-Foundry consists of:
+ZeroHour assembles an exam paper from a sealed, encrypted question bank at exam
+time, by a public random draw that nobody controls. Before that moment there is
+no finished paper to steal, and afterwards anyone can check that the paper was
+drawn fairly.
 
-- **Forge**: Ethereum testing framework (like Truffle, Hardhat and DappTools).
-- **Cast**: Swiss army knife for interacting with EVM smart contracts, sending transactions and getting chain data.
-- **Anvil**: Local Ethereum node, akin to Ganache, Hardhat Network.
-- **Chisel**: Fast, utilitarian, and verbose solidity REPL.
+Built for ChainShift 2026 (Hack4Hack), Open track (PS-06).
 
-## Documentation
+## The problem
 
-https://book.getfoundry.sh/
+In May 2026 a leaked paper forced NEET-UG to be cancelled, and about 23 lakh
+students had to sit it again (Outlook India). The root cause is always the same:
+a finished paper exists for weeks and passes through many hands, and any one of
+them can leak it.
 
-## Usage
+## How it works
 
-### Build
+| # | Step | Who | What happens |
+|---|------|-----|--------------|
+| 1 | Setup | Board | Registers question setters and exam centres. Each centre's public key goes onchain. |
+| 2 | Blueprint | Board | Publishes how many questions the paper takes from each box (subject and difficulty). Set once, never changed. |
+| 3 | Submission | Setters | Each setter encrypts a question in the browser and submits its fingerprints and labels. The encrypted text is kept in the event log. |
+| 4 | Sealing | Board | Freezes the bank. The contract refuses if any box is too small. |
+| 5 | Draw | Anyone | At release time, a verified random seed picks the paper box by box, plus spares. |
+| 6 | Locked keys | Setters | Each picked question's key is posted locked for every centre, so only centres can read the paper. |
+| 7 | Exam | Centres | Each centre opens its keys and checks them against the stored fingerprints. A missing or bad key is replaced by a spare. |
+| 8 | Reveal | Anyone | After the end time, the bare keys are published and checked by the contract. |
+| 9 | Verify | Anyone | Confirms the paper came from the sealed bank, matched the blueprint and followed the seed. |
 
-```shell
-$ forge build
+```mermaid
+stateDiagram-v2
+    [*] --> Setup
+    Setup --> Sealed: sealBank()
+    Sealed --> DrawRequested: requestDraw(), from release time
+    DrawRequested --> SeedReady: Chainlink VRF delivers the seed
+    SeedReady --> Drawn: drawPaper()
+    Drawn --> Drawn: postLockedKeys(), spares, revealKey() after end time
 ```
 
-### Test
+## Design decisions
 
-```shell
-$ forge test
+| Decision | Why |
+|----------|-----|
+| No finished paper exists before the exam | Nothing to steal from a press, a truck or an office |
+| Many setters, each encrypting their own questions, one key per question | No setter sees anyone else's questions |
+| Only fingerprints and labels are stored onchain | Questions stay hidden but cannot be swapped later |
+| A blueprint fixes the count per box, and the contract checks the total solving time fits the exam | Every paper has the same mix and the same length; an all-hard paper cannot happen |
+| The bank must be a set multiple of the paper (10x in the demo) | Dilutes what any one setter knows |
+| The draw uses Chainlink VRF and is recomputable from the public seed | Nobody chooses the paper, and anyone can check it |
+| Keys go out locked per centre, and bare keys only after the exam ends | The paper stays private during the exam and becomes verifiable afterwards |
+| Spares are drawn with the paper | One absent setter or one bad key cannot break the exam |
+
+## Fair papers
+
+A purely random draw could produce a paper that is too hard. ZeroHour draws at
+random inside each box of the blueprint, never across the whole bank. Example
+for a 90-question, 180-minute paper:
+
+| Level | Questions | Minutes each | Total |
+|-------|-----------|--------------|-------|
+| Easy | 27 | 1 | 27 |
+| Medium | 45 | 2 | 90 |
+| Hard | 18 | 3.5 | 63 |
+| Paper | 90 | | 180 |
+
+`setBlueprint` rejects any blueprint whose expected solving time exceeds the
+exam's duration.
+
+## Contracts
+
+| File | Purpose |
+|------|---------|
+| `src/ZeroHour.sol` | The exam: roles, blueprint, bank, sealing, draw, locked keys, spares, reveal, verification |
+| `src/ChainlinkRandomness.sol` | Adapter between Chainlink VRF v2.5 and ZeroHour |
+| `script/Deploy.s.sol` | Deploys both and links them |
+
+### Main functions
+
+| Function | Caller | When |
+|----------|--------|------|
+| `setBlueprint(boxes)` | Board | Setup, once |
+| `registerCentre(centre, publicKey)` | Board | Setup |
+| `submitQuestion(box, keyHash, chapter, ciphertext)` | Setter | Setup |
+| `sealBank()` | Board | Setup, before release time |
+| `requestDraw()` | Anyone | From release time, once |
+| `drawPaper()` | Anyone | After the seed arrives |
+| `postLockedKeys(id, lockedKeys)` | The question's setter | After the draw, before the end |
+| `flagBadKey(id)` | A centre | After keys are posted |
+| `replaceNoShow(box, slot)` | Anyone | After a setter misses the key deadline |
+| `revealKey(id, key)` | Anyone | After the end time |
+| `verifyDraw()`, `verifyQuestion(id, ciphertext, key)`, `getPaper()` | Anyone | Any time |
+
+### Events the app reads
+
+`BlueprintPublished`, `CentreRegistered`, `QuestionSubmitted` (carries the
+encrypted question), `BankSealed`, `DrawRequested`, `SeedReceived`,
+`PaperDrawn`, `LockedKeyPosted`, `KeyFlagged`, `QuestionReplaced`,
+`KeyRevealed`, `PaperFullyRevealed`.
+
+## Security
+
+What each leak route runs into:
+
+| Leak route | Why it fails |
+|------------|--------------|
+| Printing press or transport | No finished paper exists to steal |
+| Insider at the board | Cannot see the questions or influence the draw |
+| A question setter | Knows only their own questions, not which are picked |
+| Someone watching the chain during the exam | Sees only keys locked for the centres |
+
+The test suite (51 tests) covers:
+
+- The full lifecycle, end to end, and the same draw running through the Chainlink adapter
+- A fuzz test: for any seed, the paper has exactly the blueprint's mix with no repeats
+- Drawing before release time, drawing twice, and a seed supplied by a stranger or for the wrong request
+- A non-setter submitting, a duplicate question, and any change after sealing
+- Keys posted by the wrong setter, for an unpicked question, or with the wrong count
+- A bare key revealed before the exam ends, a wrong key, and a repeated reveal
+- Spares: replacement after a no-show, after a centre's flag, and refusal when no spare is left
+
+## Limits
+
+- A setter knows their own questions and sees if one was picked.
+- Staff inside a centre can see the paper once it is opened, as in any exam.
+- Difficulty labels are the setter's own in this build; a reviewer check is future work.
+- Multi-shift exams still need normalisation as a backstop.
+- The contract cannot read locked keys, so each centre checks its key against the fingerprint.
+- The draw's gas grows with the bank. It is fine at demo size; a national bank would draw box by box.
+- Locking every key for thousands of centres needs one more layer of key delivery.
+- Time checks use block timestamps, which are accurate to a few seconds.
+
+## Run it
+
+Requires [Foundry](https://getfoundry.sh/) and Node.js.
+
+```bash
+git clone --recurse-submodules https://github.com/RajasreePonnada/zerohour.git
+cd zerohour
+npm install
+forge test
 ```
 
-### Format
+If `npm install` fails on a Git dependency, tell Git to fetch over HTTPS and try again:
 
-```shell
-$ forge fmt
+```bash
+git config --global url."https://github.com/".insteadOf "ssh://git@github.com/"
 ```
 
-### Gas Snapshots
+## Deploy to Arbitrum Sepolia
 
-```shell
-$ forge snapshot
-```
+Not yet deployed. The address will be added here.
 
-### Anvil
+1. Get test ETH and LINK for Arbitrum Sepolia from the Chainlink faucet.
+2. Create a VRF v2.5 subscription, fund it with test LINK and note its ID.
+3. Copy `.env.example` to `.env` and fill in `VRF_SUBSCRIPTION_ID`.
+4. Import a testnet-only wallet into Foundry's keystore. Never put a private key in a file.
 
-```shell
-$ anvil
-```
+   ```bash
+   cast wallet import deployer --interactive
+   ```
 
-### Deploy
+5. Deploy:
 
-```shell
-$ forge script script/Counter.s.sol:CounterScript --rpc-url <your_rpc_url> --private-key <your_private_key>
-```
+   ```bash
+   forge script script/Deploy.s.sol --rpc-url arbitrum_sepolia --account deployer --broadcast
+   ```
 
-### Cast
+6. Add the printed `ChainlinkRandomness` address as a consumer on the VRF subscription.
 
-```shell
-$ cast <subcommand>
-```
+Demo settings: a 60-question bank, a 6-question paper (2 easy, 3 medium, 1 hard)
+with one spare per box, and two centres.
 
-### Help
+## Status
 
-```shell
-$ forge --help
-$ anvil --help
-$ cast --help
-```
+- [x] Contracts and tests
+- [x] Chainlink VRF adapter and deploy script
+- [ ] Testnet deployment
+- [ ] Web app: board, setter, centre and public verify pages
+
+## Team
+
+- Rajasree Ponnada, IIT Delhi, Computer Science and Engineering
+- Karthik Rejeti, IIT Delhi, Mathematics and Computing
+
+Source files are MIT-licensed (see the SPDX headers).
