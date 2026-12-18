@@ -3,23 +3,8 @@ pragma solidity ^0.8.24;
 
 import {Test} from "forge-std/Test.sol";
 import {IAccessControl} from "@openzeppelin/contracts/access/IAccessControl.sol";
-import {ZeroHour, IRandomnessProvider} from "../src/ZeroHour.sol";
-
-/// @dev Stand-in for the real randomness service. Like the real one, it answers
-///      in a separate transaction.
-contract MockRandomness is IRandomnessProvider {
-    uint256 public lastRequestId;
-    address public requester;
-
-    function requestRandomness() external returns (uint256 requestId) {
-        requestId = ++lastRequestId;
-        requester = msg.sender;
-    }
-
-    function fulfill(uint256 requestId, uint256 seed) external {
-        ZeroHour(requester).fulfillRandomness(requestId, seed);
-    }
-}
+import {ZeroHour} from "../src/ZeroHour.sol";
+import {MockRandomness} from "../src/mocks/MockRandomness.sol";
 
 contract ZeroHourTest is Test {
     bytes32 internal constant ADMIN = 0x00;
