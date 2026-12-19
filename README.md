@@ -215,8 +215,8 @@ with one spare per box, and two centres.
 - [x] Contracts and tests
 - [x] Chainlink VRF adapter and deploy script
 - [ ] Testnet deployment
-- [x] Web app on a local chain: role switcher, exam board page, setter page
-- [ ] Web app: centre page and public verify page
+- [x] Web app on a local chain: exam board, setter, centre and public check pages
+- [ ] Web app on the testnet
 
 ## Team
 

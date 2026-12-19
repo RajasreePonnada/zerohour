@@ -14,6 +14,7 @@ import type { Deployment } from "../src/lib/chain.ts";
 import { centreKeysFor, demoAccount, setterSeedFor } from "../src/lib/demo.ts";
 import type { DemoRole } from "../src/lib/demo.ts";
 import { fail, requireLocalContract, runScript } from "../src/lib/preflight.ts";
+import { audit, gatherEvidence } from "../src/lib/verify.ts";
 import {
   DIFFICULTY_NAMES,
   PHASE,
@@ -69,6 +70,9 @@ async function main(): Promise<void> {
     state = await loadExam(ctx);
   }
   assert.equal(readyToSeal(state), true);
+  const before = await audit(state, await gatherEvidence(ctx, state));
+  assert.equal(before.bank.verdict, "pending", "an open bank should be consistent but not yet final");
+  assert.equal(before.allPassed, false);
   assert.equal(stageOf(state, await chainNow(ctx.client)), "open");
   assert.ok((await chainNow(ctx.client)) >= (await chainTime(ctx.client)), "the chain's clock ran backwards");
   const mine = await myQuestions(state, setterA.address, await setterSeedFor(setterA));
@@ -158,6 +162,37 @@ async function main(): Promise<void> {
     opened.map((q) => q.text),
   );
   console.log("7. all keys revealed; draw and every question verified from public data");
+
+  // 8. The independent checks: redo everything here, then make sure each one
+  //    notices when its evidence is tampered with.
+  const evidence = await gatherEvidence(ctx, state);
+  const report = await audit(state, evidence);
+  assert.equal(report.allPassed, true, JSON.stringify(report, (_, v) => (typeof v === "bigint" ? v.toString() : v)));
+  assert.deepEqual(
+    report.paperText.map((q) => q.text),
+    opened.map((q) => q.text),
+  );
+  assert.equal(report.bank.count, 60);
+  assert.equal(report.draw.drawnCount, 9);
+
+  const flipped = state.questions.map((q, i) => (i === 7 ? { ...q, ciphertext: q.ciphertext.map((b, j) => (j === 40 ? b ^ 1 : b)) } : q));
+  const cases: [string, keyof typeof report, Promise<typeof report>][] = [
+    ["a changed question text", "bank", audit({ ...state, questions: flipped }, evidence)],
+    ["a question removed from the bank", "bank", audit({ ...state, questions: state.questions.slice(1) }, evidence)],
+    ["a draw requested early", "timing", audit(state, { ...evidence, drawRequestedAt: state.releaseTime - 1 })],
+    ["a different seed", "draw", audit({ ...state, drawSeed: state.drawSeed + 1n }, evidence)],
+    ["a reordered draw", "draw", audit(state, { ...evidence, drawn: evidence.drawn.map((ids, i) => (i === 1 ? [ids[1], ids[0], ...ids.slice(2)] : ids)) })],
+    ["a swapped-in question", "paper", audit(state, { ...evidence, replacements: [{ box: 0, slot: 0, oldId: state.paper[0].id, newId: 1 }] })],
+    ["a key public during the exam", "secrecy", audit(state, { ...evidence, firstRevealAt: state.endTime - 1 })],
+    ["a wrong key", "questions", audit({ ...state, revealedKeys: { ...state.revealedKeys, [state.paper[0].id]: new Uint8Array(32) } }, evidence)],
+  ];
+  for (const [what, check, pending] of cases) {
+    const tampered = await pending;
+    const verdict = (tampered[check] as { verdict: string }).verdict;
+    assert.equal(verdict, "fail", `the ${check} check missed ${what}`);
+    assert.equal(tampered.allPassed, false);
+  }
+  console.log(`8. independent checks all pass, and each of ${cases.length} tampered copies is caught`);
   console.log("\nEND TO END OK");
 }
 

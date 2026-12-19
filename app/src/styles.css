@@ -581,6 +581,36 @@ textarea {
   text-align: center;
 }
 
+/* ------------------------------------------------------------------ checks */
+
+.checks th[scope="row"] {
+  width: 15rem;
+}
+
+.verdict {
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.verdict.pass::before {
+  content: "\2713\00a0";
+  color: var(--red);
+  font-weight: 700;
+}
+
+.verdict.fail {
+  color: var(--red);
+}
+
+.verdict.pending {
+  color: var(--soft);
+  font-weight: 400;
+}
+
+.q-locked {
+  color: var(--soft);
+}
+
 /* ---------------------------------------------------------------- colophon */
 
 .colophon {
@@ -634,6 +664,34 @@ code {
 
   .exam-paper {
     padding: 1.25rem 1rem 1rem;
+  }
+
+  /* The checks table becomes a list: check and result on one line, findings below. */
+  .checks thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .checks tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    gap: 0.25rem 1rem;
+    padding: 0.7rem 0;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .checks tbody th[scope="row"],
+  .checks td {
+    width: auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .checks td:last-child {
+    grid-column: 1 / -1;
   }
 
   .q-marks {

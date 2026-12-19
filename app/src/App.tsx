@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import type { ReactNode } from "react";
 import type { HDAccount } from "viem/accounts";
 import { isLocal, jumpTo, publicClientFor } from "./lib/chain.ts";
 import type { Deployment } from "./lib/chain.ts";
@@ -9,6 +8,7 @@ import { completeDraw } from "./lib/zerohour.ts";
 import { BoardPage } from "./pages/BoardPage.tsx";
 import { CentrePage } from "./pages/CentrePage.tsx";
 import { SetterPage } from "./pages/SetterPage.tsx";
+import { VerifyPage } from "./pages/VerifyPage.tsx";
 import { Masthead } from "./ui/Masthead.tsx";
 import { StatusBar } from "./ui/StatusBar.tsx";
 import { shortHex } from "./ui/format.ts";
@@ -99,13 +99,7 @@ export function App({ deployment }: { deployment: Deployment }) {
           {view === "board" && <BoardPage {...pageProps} />}
           {(view === "setterA" || view === "setterB") && <SetterPage key={view} {...pageProps} />}
           {(view === "centre1" || view === "centre2") && <CentrePage key={view} {...pageProps} local={local} />}
-          {view === "public" && (
-            <ComingNext title="Public check">
-              This is where anyone checks the exam from public data alone: that the draw followed the random number and
-              that every question matches the bank sealed beforehand. It is the next page to be built. Until then, the
-              draw button above already works from this view, because anyone may start the draw.
-            </ComingNext>
-          )}
+          {view === "public" && <VerifyPage {...pageProps} />}
 
           <footer className="colophon">
             Signed in as {nameOf(account.address)}, <span className="hex">{shortHex(account.address)}</span>, a built-in
@@ -114,16 +108,5 @@ export function App({ deployment }: { deployment: Deployment }) {
         </>
       )}
     </main>
-  );
-}
-
-function ComingNext({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="part">
-      <h2>{title}</h2>
-      <div className="part-body">
-        <p className="empty">{children}</p>
-      </div>
-    </section>
   );
 }
