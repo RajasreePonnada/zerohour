@@ -13,7 +13,7 @@ export interface ExamFeed {
 }
 
 /// Reads the exam every few seconds and keeps a ticking copy of the chain's clock.
-export function useExam(ctx: Context): ExamFeed {
+export function useExam(ctx: Context, everyMs = 3000): ExamFeed {
   const [state, setState] = useState<ExamState | null>(null);
   const [clock, setClock] = useState<{ chain: number; wall: number } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -36,13 +36,13 @@ export function useExam(ctx: Context): ExamFeed {
 
   useEffect(() => {
     void refresh();
-    const poll = setInterval(() => void refresh(), 3000);
+    const poll = setInterval(() => void refresh(), everyMs);
     const tick = setInterval(() => setTick((n) => n + 1), 1000);
     return () => {
       clearInterval(poll);
       clearInterval(tick);
     };
-  }, [refresh]);
+  }, [refresh, everyMs]);
 
   const now = clock ? clock.chain + Math.floor((Date.now() - clock.wall) / 1000) : 0;
   return { state, now, problem, refresh };
@@ -57,6 +57,7 @@ export interface Action {
   busy: string | null; // what is running right now, if anything
   notice: Notice | null;
   run: (doing: string, done: string, work: () => Promise<void>) => Promise<boolean>;
+  progress: (doing: string) => void; // updates what a long action says it is doing
 }
 
 /// Runs one action at a time, reports how it went, and re-reads the exam.
@@ -83,7 +84,9 @@ export function useAction(refresh: () => Promise<void>): Action {
     [refresh],
   );
 
-  return { busy, notice, run };
+  const progress = useCallback((doing: string) => setBusy((current) => (current === null ? null : doing)), []);
+
+  return { busy, notice, run, progress };
 }
 
 /// The result of an async computation, or null until it is ready.

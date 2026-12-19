@@ -1,7 +1,9 @@
-// Built-in demo accounts for the LOCAL chain only.
+// The demo's built-in accounts: one phrase, one account per role.
 //
-// These are anvil's well-known test accounts. Their keys are public, so they
-// must never hold anything of value or be used on a public network.
+// On the LOCAL chain the phrase is anvil's well-known test phrase. Its keys are
+// public, so those accounts must never be used on a public network.
+// On a public test network the phrase is a private one that never enters the
+// repository; configureDemoAccounts() switches to it.
 
 import { mnemonicToAccount } from "viem/accounts";
 import type { HDAccount } from "viem/accounts";
@@ -23,13 +25,34 @@ export type DemoRole = keyof typeof DEMO_ROLES;
 export const SETTER_ROLES: DemoRole[] = ["setterA", "setterB"];
 export const CENTRE_ROLES: DemoRole[] = ["centre1", "centre2"];
 
+let phrase = ANVIL_MNEMONIC;
+
+/// Chooses which accounts the demo uses. Call once, before any account is needed.
+export function configureDemoAccounts(local: boolean, privatePhrase?: string): void {
+  if (local) {
+    phrase = ANVIL_MNEMONIC;
+    return;
+  }
+  const cleaned = (privatePhrase ?? "").trim().replace(/^"|"$/g, "").trim();
+  if (cleaned === "") throw new Error("No demo accounts are set up for this network.");
+  if (cleaned === ANVIL_MNEMONIC) {
+    throw new Error("The local chain's public test accounts must not be used on a public network.");
+  }
+  phrase = cleaned;
+}
+
+/// True while the accounts are the public local-chain ones.
+export function usingPublicTestAccounts(): boolean {
+  return phrase === ANVIL_MNEMONIC;
+}
+
 export function demoAccount(role: DemoRole): HDAccount {
-  return mnemonicToAccount(ANVIL_MNEMONIC, { addressIndex: DEMO_ROLES[role].index });
+  return mnemonicToAccount(phrase, { addressIndex: DEMO_ROLES[role].index });
 }
 
 /// An account with no role in the exam, for steps that anyone may take.
 export function passerbyAccount(): HDAccount {
-  return mnemonicToAccount(ANVIL_MNEMONIC, { addressIndex: 5 });
+  return mnemonicToAccount(phrase, { addressIndex: 5 });
 }
 
 /// The seed a setter's question keys are derived from.

@@ -621,6 +621,21 @@ textarea {
   font-size: 0.8125rem;
 }
 
+a {
+  color: var(--ink);
+  text-decoration-color: var(--red);
+  text-underline-offset: 0.15em;
+}
+
+a:focus-visible {
+  outline: 3px solid var(--red);
+  outline-offset: 2px;
+}
+
+.colophon a {
+  overflow-wrap: anywhere;
+}
+
 code {
   padding: 0.05rem 0.3rem;
   background: var(--wash);

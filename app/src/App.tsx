@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { HDAccount } from "viem/accounts";
-import { isLocal, jumpTo, publicClientFor } from "./lib/chain.ts";
+import { chainName, explorerUrl, isLocal, jumpTo, publicClientFor } from "./lib/chain.ts";
 import type { Deployment } from "./lib/chain.ts";
 import { DEMO_ROLES, demoAccount, passerbyAccount } from "./lib/demo.ts";
 import type { DemoRole } from "./lib/demo.ts";
@@ -21,6 +21,12 @@ const VIEWS: { id: View; label: string }[] = [
   { id: "public", label: "Public" },
 ];
 
+const DRAW_STEPS = {
+  requesting: "Asking for the draw",
+  waiting: "Waiting for the random number",
+  drawing: "Drawing the paper",
+} as const;
+
 function viewFromAddressBar(): View {
   if (typeof window === "undefined") return "board";
   const wanted = window.location.hash.slice(1);
@@ -30,9 +36,9 @@ function viewFromAddressBar(): View {
 export function App({ deployment }: { deployment: Deployment }) {
   const ctx = useMemo(() => ({ deployment, client: publicClientFor(deployment) }), [deployment]);
   const [view, setView] = useState<View>(viewFromAddressBar);
-  const feed = useExam(ctx);
-  const action = useAction(feed.refresh);
   const local = isLocal(deployment);
+  const feed = useExam(ctx, local ? 3000 : 8000);
+  const action = useAction(feed.refresh);
 
   // The built-in accounts and the names shown for them.
   const accounts = useMemo(() => {
@@ -51,15 +57,7 @@ export function App({ deployment }: { deployment: Deployment }) {
     window.location.hash = view;
   }, [view]);
 
-  if (!local) {
-    return (
-      <main className="sheet">
-        <h1 className="wordmark">ZeroHour</h1>
-        <p className="problem">This build only runs against the local test chain. The public test network comes next.</p>
-      </main>
-    );
-  }
-
+  const contractPage = explorerUrl(deployment, deployment.zeroHour);
   const { state, now } = feed;
   const pageProps = state && { ctx, state, now, account, action, nameOf };
 
@@ -71,8 +69,15 @@ export function App({ deployment }: { deployment: Deployment }) {
         <p className="problem" role="status">
           {feed.problem ? (
             <>
-              {feed.problem} Start the local chain with <code>anvil</code>, deploy, run <code>npm run seed</code>, and
-              this page will pick it up.
+              {feed.problem}{" "}
+              {local ? (
+                <>
+                  Start the local chain with <code>anvil</code>, deploy, run <code>npm run seed</code>, and this page
+                  will pick it up.
+                </>
+              ) : (
+                "Check the connection. This page keeps trying."
+              )}
             </>
           ) : (
             "Reading the exam from the chain…"
@@ -85,7 +90,11 @@ export function App({ deployment }: { deployment: Deployment }) {
             now={now}
             local={local}
             busy={action.busy}
-            onDraw={() => void action.run("Drawing the paper", "Paper drawn.", () => completeDraw(ctx, account))}
+            onDraw={() =>
+              void action.run("Asking for the draw", "Paper drawn.", () =>
+                completeDraw(ctx, account, (step) => action.progress(DRAW_STEPS[step])),
+              )
+            }
             onJump={(timestamp) =>
               void action.run("Moving the local clock", "Clock moved.", () => jumpTo(deployment, timestamp))
             }
@@ -102,8 +111,16 @@ export function App({ deployment }: { deployment: Deployment }) {
           {view === "public" && <VerifyPage {...pageProps} />}
 
           <footer className="colophon">
-            Signed in as {nameOf(account.address)}, <span className="hex">{shortHex(account.address)}</span>, a built-in
-            account of the local test chain. Contract <span className="hex">{shortHex(deployment.zeroHour)}</span>.
+            Signed in as {nameOf(account.address)}, <span className="hex">{shortHex(account.address)}</span>, a demo
+            account on {chainName(deployment)}. Contract{" "}
+            {contractPage ? (
+              <a className="hex" href={contractPage} target="_blank" rel="noreferrer">
+                {deployment.zeroHour}
+              </a>
+            ) : (
+              <span className="hex">{shortHex(deployment.zeroHour)}</span>
+            )}
+            .
           </footer>
         </>
       )}

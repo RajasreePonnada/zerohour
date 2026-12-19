@@ -9,6 +9,9 @@ export interface Deployment {
   rpcUrl: string;
   zeroHour: Address;
   randomness: Address | null; // the stand-in randomness source; only set on the local chain
+  adapter?: Address; // the Chainlink adapter, on a public network
+  fromBlock?: number; // the block the contract was deployed in, where its event log starts
+  multicall?: boolean; // whether reads can be bundled through the chain's Multicall3 contract
 }
 
 export function chainFor(deployment: Deployment): Chain {
@@ -21,12 +24,32 @@ export function isLocal(deployment: Deployment): boolean {
   return deployment.chainId === foundry.id;
 }
 
+// A public endpoint may be slow or briefly refuse; retry a few times before giving up.
+function transportFor(deployment: Deployment) {
+  return isLocal(deployment) ? http(deployment.rpcUrl) : http(deployment.rpcUrl, { retryCount: 6, retryDelay: 400 });
+}
+
 export function publicClientFor(deployment: Deployment): PublicClient {
-  return createPublicClient({ chain: chainFor(deployment), transport: http(deployment.rpcUrl) }) as PublicClient;
+  return createPublicClient({
+    chain: chainFor(deployment),
+    transport: transportFor(deployment),
+    batch: deployment.multicall ? { multicall: true } : undefined,
+  }) as PublicClient;
 }
 
 export function walletClientFor(deployment: Deployment, account: Account): WalletClient {
-  return createWalletClient({ account, chain: chainFor(deployment), transport: http(deployment.rpcUrl) });
+  return createWalletClient({ account, chain: chainFor(deployment), transport: transportFor(deployment) });
+}
+
+/// A page on the chain's public explorer for an address, if the chain has one.
+export function explorerUrl(deployment: Deployment, address: Address): string | null {
+  const explorer = chainFor(deployment).blockExplorers?.default.url;
+  return explorer ? `${explorer}/address/${address}` : null;
+}
+
+/// The chain's name for people.
+export function chainName(deployment: Deployment): string {
+  return isLocal(deployment) ? "the local test chain" : chainFor(deployment).name;
 }
 
 /// The chain's own clock: the time of the latest block, in seconds.

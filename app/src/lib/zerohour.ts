@@ -4,10 +4,11 @@
 
 import type { Account, Address, Hex, PublicClient } from "viem";
 import { mockRandomnessAbi, zeroHourAbi } from "../abi/contracts.ts";
-import { walletClientFor } from "./chain.ts";
+import { isLocal, walletClientFor } from "./chain.ts";
 import type { Deployment } from "./chain.ts";
 import { decryptQuestion, encryptQuestion, fingerprint, fromHex, lockKey, questionKeyFor, toHex, unlockKey } from "./crypto.ts";
 import type { CentreKeyPair } from "./crypto.ts";
+import { usingPublicTestAccounts } from "./demo.ts";
 
 export const PHASE = { Setup: 0, Sealed: 1, DrawRequested: 2, SeedReady: 3, Drawn: 4 } as const;
 export const PHASE_NAMES = ["Setup", "Sealed", "Draw requested", "Seed ready", "Paper drawn"] as const;
@@ -146,10 +147,11 @@ export async function loadExam(ctx: Context): Promise<ExamState> {
     })),
   );
 
+  const fromBlock = BigInt(ctx.deployment.fromBlock ?? 0);
   const [submitted, locked, revealed] = await Promise.all([
-    client.getContractEvents({ ...zh, eventName: "QuestionSubmitted", fromBlock: 0n, strict: true }),
-    client.getContractEvents({ ...zh, eventName: "LockedKeyPosted", fromBlock: 0n, strict: true }),
-    client.getContractEvents({ ...zh, eventName: "KeyRevealed", fromBlock: 0n, strict: true }),
+    client.getContractEvents({ ...zh, eventName: "QuestionSubmitted", fromBlock, strict: true }),
+    client.getContractEvents({ ...zh, eventName: "LockedKeyPosted", fromBlock, strict: true }),
+    client.getContractEvents({ ...zh, eventName: "KeyRevealed", fromBlock, strict: true }),
   ]);
 
   const questions: BankQuestion[] = submitted
@@ -261,6 +263,9 @@ export function paperMinutes(state: ExamState): number {
 // ---------------------------------------------------------------- sending
 
 async function send(ctx: Context, account: Account, request: Record<string, unknown>): Promise<Hex> {
+  if (!isLocal(ctx.deployment) && usingPublicTestAccounts()) {
+    throw new Error("The local chain's public test accounts must not be used on a public network.");
+  }
   const wallet = walletClientFor(ctx.deployment, account);
   const hash = await wallet.writeContract({
     address: ctx.deployment.zeroHour,
@@ -406,7 +411,15 @@ export async function completeDraw(ctx: Context, anyone: Account, onStep: (step:
   if (phase === PHASE.Setup) throw new Error("The bank has to be sealed before the paper can be drawn.");
   if (phase === PHASE.Sealed) {
     onStep("requesting");
-    await requestDraw(ctx, anyone);
+    try {
+      await requestDraw(ctx, anyone);
+    } catch (error) {
+      // A refusal that isn't one of ZeroHour's own comes from the randomness service.
+      if (ctx.deployment.randomness || refusalName(error) !== null) throw error;
+      throw new Error(
+        "The randomness service refused the request. Check that the adapter is added as a consumer on the Chainlink subscription and that the subscription has funds.",
+      );
+    }
     phase = await phaseNow();
   }
   if (phase === PHASE.DrawRequested) {
@@ -523,14 +536,21 @@ const REASONS: Record<string, string> = {
   AccessControlUnauthorizedAccount: "This account doesn't have permission for that.",
 };
 
-/// Turns a failed call into one plain sentence.
-export function explain(error: unknown): string {
-  let current = error as { cause?: unknown; data?: { errorName?: string }; shortMessage?: string; message?: string };
+/// The name of the contract's own refusal behind a failed call, if there is one.
+export function refusalName(error: unknown): string | null {
+  let current = error as { cause?: unknown; data?: { errorName?: string } } | undefined;
   for (let depth = 0; current && depth < 6; depth++) {
     const name = current.data?.errorName;
-    if (name) return REASONS[name] ?? `The contract refused: ${name}.`;
+    if (name) return name;
     current = current.cause as typeof current;
   }
+  return null;
+}
+
+/// Turns a failed call into one plain sentence.
+export function explain(error: unknown): string {
+  const name = refusalName(error);
+  if (name) return REASONS[name] ?? `The contract refused: ${name}.`;
   const top = error as { shortMessage?: string; message?: string };
   return top.shortMessage ?? top.message ?? "Something went wrong.";
 }

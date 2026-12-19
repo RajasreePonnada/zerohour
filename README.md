@@ -188,24 +188,51 @@ The local accounts are anvil's public test accounts. They are for this local cha
 
 ## Deploy to Arbitrum Sepolia
 
-Not yet deployed. The address will be added here.
+Not yet deployed. The address will be added here. These steps have been run against a
+local stand-in for the network, not yet against the network itself.
 
-1. Get test ETH and LINK for Arbitrum Sepolia from the Chainlink faucet.
-2. Create a VRF v2.5 subscription, fund it with test LINK and note its ID.
-3. Copy `.env.example` to `.env` and fill in `VRF_SUBSCRIPTION_ID`.
-4. Import a testnet-only wallet into Foundry's keystore. Never put a private key in a file.
+1. Create a deploy wallet in Foundry's keystore. The key is saved encrypted and never shown.
 
    ```bash
-   cast wallet import deployer --interactive
+   mkdir -p ~/.foundry/keystores
+   cast wallet new ~/.foundry/keystores deployer
    ```
 
-5. Deploy:
+2. Get test ETH on Arbitrum Sepolia into that wallet, and test LINK from the
+   [Chainlink faucet](https://faucets.chain.link/arbitrum-sepolia).
+3. Create a VRF v2.5 subscription at [vrf.chain.link](https://vrf.chain.link), fund it with
+   test LINK and note its ID.
+4. Create the demo accounts. Their phrase is saved in `app/.env.testnet.local`, which git
+   ignores; their addresses are written to `.env`.
 
    ```bash
-   forge script script/Deploy.s.sol --rpc-url arbitrum_sepolia --account deployer --broadcast
+   cd app
+   npm run testnet:accounts
+   ```
+
+   Then put the subscription ID in `.env` as `VRF_SUBSCRIPTION_ID`. No private key goes in that file.
+
+5. Deploy from the `zerohour` folder. This also approves the demo setters, publishes the
+   blueprint, hands the board role to the demo board account and gives each demo account
+   a little test ETH for gas.
+
+   ```bash
+   forge script script/Deploy.s.sol --rpc-url arbitrum_sepolia --account deployer --sender <deploy wallet address> --broadcast
    ```
 
 6. Add the printed `ChainlinkRandomness` address as a consumer on the VRF subscription.
+7. Check the deployment, fill the bank and start the app:
+
+   ```bash
+   cd app
+   npm run testnet:check
+   npm run seed:testnet
+   npm run dev:testnet
+   ```
+
+An exam runs once. Each rehearsal needs steps 5 to 7 again, and the start time
+(`RELEASE_IN_SECONDS` in `.env`) must leave room to fill and seal the bank, because a
+public chain's clock can't be skipped.
 
 Demo settings: a 60-question bank, a 6-question paper (2 easy, 3 medium, 1 hard)
 with one spare per box, and two centres.
@@ -216,6 +243,7 @@ with one spare per box, and two centres.
 - [x] Chainlink VRF adapter and deploy script
 - [ ] Testnet deployment
 - [x] Web app on a local chain: exam board, setter, centre and public check pages
+- [x] Web app testnet mode, checked on a local stand-in for the network
 - [ ] Web app on the testnet
 
 ## Team

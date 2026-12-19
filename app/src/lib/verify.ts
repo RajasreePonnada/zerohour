@@ -79,10 +79,11 @@ export async function gatherEvidence(ctx: Context, state: ExamState): Promise<Ev
   const zh = { address: ctx.deployment.zeroHour, abi: zeroHourAbi } as const;
   const { client } = ctx;
 
+  const fromBlock = BigInt(ctx.deployment.fromBlock ?? 0);
   const [drawRequestedAt, replaced, revealed] = await Promise.all([
     client.readContract({ ...zh, functionName: "drawRequestedAt" }),
-    client.getContractEvents({ ...zh, eventName: "QuestionReplaced", fromBlock: 0n, strict: true }),
-    client.getContractEvents({ ...zh, eventName: "KeyRevealed", fromBlock: 0n, strict: true }),
+    client.getContractEvents({ ...zh, eventName: "QuestionReplaced", fromBlock, strict: true }),
+    client.getContractEvents({ ...zh, eventName: "KeyRevealed", fromBlock, strict: true }),
   ]);
 
   const drawn =
