@@ -242,6 +242,22 @@ export function readyToSeal(state: ExamState): boolean {
   );
 }
 
+/// Where the exam stands for a person looking at it, given the chain's clock.
+export type Stage = "open" | "lapsed" | "sealed" | "zero-hour" | "drawing" | "exam" | "revealing" | "revealed";
+
+export function stageOf(state: ExamState, now: number): Stage {
+  if (state.phase === PHASE.Setup) return now >= state.releaseTime ? "lapsed" : "open";
+  if (state.phase === PHASE.Sealed) return now >= state.releaseTime ? "zero-hour" : "sealed";
+  if (state.phase !== PHASE.Drawn) return "drawing";
+  if (state.fullyRevealed) return "revealed";
+  return now >= state.endTime ? "revealing" : "exam";
+}
+
+/// Minutes of work the blueprint adds up to.
+export function paperMinutes(state: ExamState): number {
+  return state.boxes.reduce((sum, box) => sum + box.pickCount * box.minutesX10, 0) / 10;
+}
+
 // ---------------------------------------------------------------- sending
 
 async function send(ctx: Context, account: Account, request: Record<string, unknown>): Promise<Hex> {
@@ -303,11 +319,12 @@ export async function submitQuestion(
 }
 
 /// The setter's own questions, decrypted with keys re-derived from their seed.
-export async function myQuestions(
-  state: ExamState,
-  setter: Address,
-  setterSeed: Uint8Array,
-): Promise<{ question: BankQuestion; text: string }[]> {
+export interface OwnQuestion {
+  question: BankQuestion;
+  text: string;
+}
+
+export async function myQuestions(state: ExamState, setter: Address, setterSeed: Uint8Array): Promise<OwnQuestion[]> {
   const mine = state.questions.filter((q) => sameAddress(q.setter, setter));
   return Promise.all(
     mine.map(async (question) => ({
@@ -315,6 +332,16 @@ export async function myQuestions(
       text: await decryptQuestion(question.ciphertext, questionKeyFor(setterSeed, question.ciphertext)),
     })),
   );
+}
+
+/// This setter's questions that are on the paper.
+export function myPaperSlots(state: ExamState, setter: Address): PaperSlot[] {
+  return state.paper.filter((slot) => sameAddress(slot.setter, setter));
+}
+
+/// Paper questions whose keys this setter can make public after the exam.
+export function revealsOwed(state: ExamState, setter: Address): PaperSlot[] {
+  return myPaperSlots(state, setter).filter((slot) => slot.keysPosted && !slot.revealed);
 }
 
 /// Paper questions this setter still has to post locked keys for.
@@ -365,6 +392,43 @@ export async function deliverLocalRandomness(ctx: Context, anyone: Account, requ
   const receipt = await ctx.client.waitForTransactionReceipt({ hash });
   if (receipt.status !== "success") throw new Error("The transaction was reverted");
   return hash;
+}
+
+export type DrawStep = "requesting" | "waiting" | "drawing";
+
+/// Takes the draw from wherever it stands to a drawn paper: asks for the
+/// random number, waits for it (on the local chain, supplies it) and draws.
+export async function completeDraw(ctx: Context, anyone: Account, onStep: (step: DrawStep) => void = () => {}): Promise<void> {
+  const zh = { address: ctx.deployment.zeroHour, abi: zeroHourAbi } as const;
+  const phaseNow = (): Promise<number> => ctx.client.readContract({ ...zh, functionName: "phase" });
+
+  let phase = await phaseNow();
+  if (phase === PHASE.Setup) throw new Error("The bank has to be sealed before the paper can be drawn.");
+  if (phase === PHASE.Sealed) {
+    onStep("requesting");
+    await requestDraw(ctx, anyone);
+    phase = await phaseNow();
+  }
+  if (phase === PHASE.DrawRequested) {
+    onStep("waiting");
+    if (ctx.deployment.randomness) {
+      const requestId = await ctx.client.readContract({ ...zh, functionName: "drawRequestId" });
+      await deliverLocalRandomness(ctx, anyone, requestId);
+      phase = await phaseNow();
+    } else {
+      for (let attempt = 0; attempt < 90 && phase === PHASE.DrawRequested; attempt++) {
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+        phase = await phaseNow();
+      }
+      if (phase === PHASE.DrawRequested) {
+        throw new Error("The random number hasn't arrived yet. Try again in a minute.");
+      }
+    }
+  }
+  if (phase === PHASE.SeedReady) {
+    onStep("drawing");
+    await drawPaper(ctx, anyone);
+  }
 }
 
 // ------------------------------------------------------------------ centre

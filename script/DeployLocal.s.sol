@@ -20,7 +20,7 @@ contract DeployLocal is Script {
     function run() external returns (MockRandomness randomness, ZeroHour zeroHour) {
         require(block.chainid == 31337, "DeployLocal is for the local anvil chain only");
 
-        uint64 releaseTime = uint64(block.timestamp + vm.envOr("RELEASE_IN_SECONDS", uint256(600)));
+        uint64 releaseTime = uint64(block.timestamp + vm.envOr("RELEASE_IN_SECONDS", uint256(3600)));
         uint64 endTime = releaseTime + uint64(vm.envOr("EXAM_SECONDS", uint256(300)));
         address setterA = vm.addr(vm.deriveKey(ANVIL_MNEMONIC, 1));
         address setterB = vm.addr(vm.deriveKey(ANVIL_MNEMONIC, 2));

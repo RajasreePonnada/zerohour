@@ -9,7 +9,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { jumpTo, publicClientFor } from "../src/lib/chain.ts";
+import { chainNow, chainTime, jumpTo, publicClientFor } from "../src/lib/chain.ts";
 import type { Deployment } from "../src/lib/chain.ts";
 import { centreKeysFor, demoAccount, setterSeedFor } from "../src/lib/demo.ts";
 import type { DemoRole } from "../src/lib/demo.ts";
@@ -17,8 +17,7 @@ import { fail, requireLocalContract, runScript } from "../src/lib/preflight.ts";
 import {
   DIFFICULTY_NAMES,
   PHASE,
-  deliverLocalRandomness,
-  drawPaper,
+  completeDraw,
   explain,
   hasSetterRole,
   keysOwed,
@@ -29,7 +28,10 @@ import {
   readyToSeal,
   requestDraw,
   revealKey,
+  revealOwnKey,
+  revealsOwed,
   sealBank,
+  stageOf,
   submitQuestion,
   verifyPaper,
 } from "../src/lib/zerohour.ts";
@@ -67,6 +69,8 @@ async function main(): Promise<void> {
     state = await loadExam(ctx);
   }
   assert.equal(readyToSeal(state), true);
+  assert.equal(stageOf(state, await chainNow(ctx.client)), "open");
+  assert.ok((await chainNow(ctx.client)) >= (await chainTime(ctx.client)), "the chain's clock ran backwards");
   const mine = await myQuestions(state, setterA.address, await setterSeedFor(setterA));
   assert.ok(mine.length > 0 && mine.every((m) => m.text.length > 0), "Setter A could not read their own questions");
 
@@ -74,6 +78,7 @@ async function main(): Promise<void> {
   await sealBank(ctx, board);
   state = await loadExam(ctx);
   assert.equal(state.phase, PHASE.Sealed);
+  assert.equal(stageOf(state, await chainNow(ctx.client)), "sealed");
   console.log(`2. bank sealed with ${state.questions.length} questions (${mine.length} of them Setter A's)`);
 
   // 3. Draw at release time.
@@ -85,12 +90,15 @@ async function main(): Promise<void> {
   }
   assert.ok(refusedEarly.includes("too early"), `an early draw should be refused, got: ${refusedEarly}`);
   await jumpTo(deployment, state.releaseTime);
-  await requestDraw(ctx, centre1);
-  state = await loadExam(ctx);
-  await deliverLocalRandomness(ctx, centre2, state.drawRequestId);
-  await drawPaper(ctx, centre2);
+  assert.equal(stageOf(state, await chainNow(ctx.client)), "zero-hour");
+  const steps: string[] = [];
+  await completeDraw(ctx, centre2, (step) => steps.push(step));
+  assert.deepEqual(steps, ["requesting", "waiting", "drawing"]);
+  await completeDraw(ctx, centre2, (step) => steps.push(step)); // nothing left to do
+  assert.equal(steps.length, 3);
   state = await loadExam(ctx);
   assert.equal(state.phase, PHASE.Drawn);
+  assert.equal(stageOf(state, await chainNow(ctx.client)), "exam");
   assert.equal(state.paper.length, 6);
   assert.equal(state.drawVerified, true);
   console.log(`3. early draw refused, then paper drawn at release time: questions ${state.paper.map((s) => s.id).join(", ")}`);
@@ -130,8 +138,17 @@ async function main(): Promise<void> {
 
   // 7. Reveal after the end and verify from public data alone.
   await jumpTo(deployment, state.endTime);
-  for (const q of opened) await revealKey(ctx, centre1, q.id, q.key!);
+  assert.equal(stageOf(state, await chainNow(ctx.client)), "revealing");
+  const setterB = demoAccount("setterB");
+  const owedA = revealsOwed(state, setterA.address);
+  assert.equal(owedA.length + revealsOwed(state, setterB.address).length, 6);
+  // Setter A makes their own keys public; Centre 1 does it for the rest.
+  for (const slot of owedA) await revealOwnKey(ctx, setterA, await setterSeedFor(setterA), state, slot.id);
   state = await loadExam(ctx);
+  assert.equal(revealsOwed(state, setterA.address).length, 0);
+  for (const q of opened) if (!state.revealedKeys[q.id]) await revealKey(ctx, centre1, q.id, q.key!);
+  state = await loadExam(ctx);
+  assert.equal(stageOf(state, await chainNow(ctx.client)), "revealed");
   assert.equal(state.fullyRevealed, true);
   assert.equal(state.drawVerified, true);
   const verified = await verifyPaper(ctx, state);

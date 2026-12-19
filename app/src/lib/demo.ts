@@ -27,6 +27,11 @@ export function demoAccount(role: DemoRole): HDAccount {
   return mnemonicToAccount(ANVIL_MNEMONIC, { addressIndex: DEMO_ROLES[role].index });
 }
 
+/// An account with no role in the exam, for steps that anyone may take.
+export function passerbyAccount(): HDAccount {
+  return mnemonicToAccount(ANVIL_MNEMONIC, { addressIndex: 5 });
+}
+
 /// The seed a setter's question keys are derived from.
 export async function setterSeedFor(account: HDAccount): Promise<Uint8Array> {
   return seedFromSignature(await account.signMessage({ message: SETTER_SEED_MESSAGE }));

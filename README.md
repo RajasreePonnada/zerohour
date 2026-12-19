@@ -149,6 +149,43 @@ If `npm install` fails on a Git dependency, tell Git to fetch over HTTPS and try
 git config --global url."https://github.com/".insteadOf "ssh://git@github.com/"
 ```
 
+## Run the demo locally
+
+The app runs against a local test chain with built-in accounts, so no wallet is needed.
+Three Terminal tabs, all starting in the `zerohour` folder.
+
+Tab 1, the local chain. Leave it running:
+
+```bash
+anvil
+```
+
+Tab 2, deploy the contracts and fill the bank with 59 sample questions:
+
+```bash
+forge script script/DeployLocal.s.sol --rpc-url http://127.0.0.1:8545 --broadcast --unlocked --sender 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
+cd app
+npm install
+npm run seed
+```
+
+Tab 3, the app:
+
+```bash
+cd app
+npm run dev
+```
+
+Open the address it prints, usually http://localhost:5173. Switch between the exam board,
+the two setters, the two centres and the public at the top of the page. The exam starts
+an hour after deployment; once the bank is sealed, a button skips the local chain's clock
+to the start.
+
+`npm run e2e` in `app` runs a whole exam without the browser, using the same code as the
+pages. It seals the bank, so restart `anvil` and repeat tab 2 before using the app again.
+
+The local accounts are anvil's public test accounts. They are for this local chain only.
+
 ## Deploy to Arbitrum Sepolia
 
 Not yet deployed. The address will be added here.
@@ -178,7 +215,8 @@ with one spare per box, and two centres.
 - [x] Contracts and tests
 - [x] Chainlink VRF adapter and deploy script
 - [ ] Testnet deployment
-- [ ] Web app: board, setter, centre and public verify pages
+- [x] Web app on a local chain: role switcher, exam board page, setter page
+- [ ] Web app: centre page and public verify page
 
 ## Team
 

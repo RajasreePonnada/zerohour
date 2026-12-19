@@ -34,6 +34,16 @@ export async function chainTime(client: PublicClient): Promise<number> {
   return Number((await client.getBlock()).timestamp);
 }
 
+/// The chain's clock right now: the time the next block would carry. Between
+/// blocks this keeps moving, which the latest block's own time does not.
+export async function chainNow(client: PublicClient): Promise<number> {
+  try {
+    return Number((await client.getBlock({ blockTag: "pending" })).timestamp);
+  } catch {
+    return chainTime(client);
+  }
+}
+
 /// LOCAL chain only: moves the chain's clock forward to the given time.
 export async function jumpTo(deployment: Deployment, timestamp: number): Promise<void> {
   if (!isLocal(deployment)) throw new Error("The clock can only be moved on the local chain");
