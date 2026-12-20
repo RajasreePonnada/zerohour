@@ -83,6 +83,16 @@ function Paper({ state, now, name, opened, busy, local, onFlag, onReplace, onRev
     .map((question) => slotOf(question)?.keyDeadline ?? 0)
     .filter((deadline) => deadline >= now)
     .sort((a, b) => a - b)[0];
+  // The questions (by their number on the paper) that skipping would make late.
+  const madeLate = opened
+    .map((question, index) => ({ question, number: index + 1 }))
+    .filter(({ question }) => question.status === "waiting" && slotOf(question)?.keyDeadline === nextDeadline)
+    .map(({ number }) => number);
+  const spareInPlay = state.boxes.some((box) => box.sparesUsed > 0);
+  const questionList = (numbers: number[]): string =>
+    numbers.length === 1
+      ? `question ${numbers[0]}`
+      : `questions ${numbers.slice(0, -1).join(", ")} and ${numbers[numbers.length - 1]}`;
 
   return (
     <>
@@ -156,9 +166,13 @@ function Paper({ state, now, name, opened, busy, local, onFlag, onReplace, onRev
         {!over && local && nextDeadline !== undefined && (
           <>
             <button type="button" className="button quiet" disabled={busy !== null} onClick={() => onSkipTo(nextDeadline + 1)}>
-              Skip past the key deadline
+              Make {questionList(madeLate)} late
             </button>
-            <span className="aside">Local test chain only. Use it to see a spare take a late question's place.</span>
+            <span className="aside">
+              {spareInPlay
+                ? `Local test chain only. A spare's setter gets a fresh ${state.keyWindow} seconds to post its key; this skips past that too.`
+                : "Local test chain only. Skips past the setters' key deadline, so a centre can bring in a spare."}
+            </span>
           </>
         )}
       </p>
