@@ -80,7 +80,10 @@ export function VerifyView({ state, report }: VerifyViewProps) {
                     <div className="q-body">
                       {question.matches === true && <p className="q-text">{question.text}</p>}
                       {question.matches === null && (
-                        <p className="q-locked">Locked. Its key becomes public after the exam.</p>
+                        <p className="q-locked">
+                          <span className="lock-bar" aria-hidden="true" />
+                          <span>Locked until {timeOfDay(state.endTime)}</span>
+                        </p>
                       )}
                       {question.matches === false && (
                         <p className="q-missing">The key made public doesn't open this question.</p>

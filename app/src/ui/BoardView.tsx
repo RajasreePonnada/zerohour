@@ -23,93 +23,9 @@ export function BoardView({ state, now, busy, nameOf, unregistered, onSeal }: Bo
   const shortfalls = state.boxes.filter((box) => box.size < box.needed);
   const canSeal = readyToSeal(state) && now < state.releaseTime;
 
-  return (
-    <>
-      <section className="part">
-        <h2>Blueprint</h2>
-        <div className="part-body">
-          <p className="lede">
-            The paper is drawn box by box, so every candidate gets the same mix. {count(paperSize, "question")},{" "}
-            {paperMinutes(state)} minutes of work in a {state.durationMinutes}-minute exam.
-          </p>
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Box</th>
-                <th scope="col" className="num">On the paper</th>
-                <th scope="col" className="num">Spares</th>
-                <th scope="col" className="num">Minutes each</th>
-                <th scope="col">In the bank</th>
-              </tr>
-            </thead>
-            <tbody>
-              {state.boxes.map((box) => (
-                <tr key={box.index}>
-                  <th scope="row">{boxName(box)}</th>
-                  <td className="num">{box.pickCount}</td>
-                  <td className="num">{box.spareCount}</td>
-                  <td className="num">{minutesText(box.minutesX10)}</td>
-                  <td>
-                    <span className="fill">
-                      <progress max={box.needed} value={Math.min(box.size, box.needed)} aria-label={`${boxName(box)} filled`} />
-                      <span className={box.size < box.needed ? "short" : undefined}>
-                        {box.size} of {box.needed} needed
-                      </span>
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="aside">
-            A box needs {state.bankMultiple} times as many questions as the paper takes from it, so knowing the bank
-            says little about the paper.
-          </p>
-        </div>
-      </section>
-
-      <section className="part">
-        <h2>Centres</h2>
-        <div className="part-body">
-          <p className="lede">
-            Each centre gives the board a public key. Question keys are later locked to these, one copy per centre.
-          </p>
-          {state.centres.length === 0 ? (
-            <p className="empty">No centre is registered yet. The bank can't be sealed without one.</p>
-          ) : (
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Centre</th>
-                  <th scope="col">Account</th>
-                  <th scope="col">Public key</th>
-                </tr>
-              </thead>
-              <tbody>
-                {state.centres.map((centre) => (
-                  <tr key={centre.address}>
-                    <th scope="row">{nameOf(centre.address)}</th>
-                    <td className="hex">{shortHex(centre.address)}</td>
-                    <td className="hex">{shortHex(hexOf(centre.publicKey), 10, 8)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-          {open && unregistered.length > 0 && (
-            <p className="actions">
-              {unregistered.map((centre) => (
-                <button key={centre.label} type="button" className="button quiet" disabled={busy !== null} onClick={centre.onRegister}>
-                  Register {centre.label}
-                </button>
-              ))}
-              <span className="aside">In this demo the app works out the centre's public key for you.</span>
-            </p>
-          )}
-        </div>
-      </section>
-
-      <section className="part">
+  const sections = {
+    seal: (
+      <section className="part" key="seal">
         <h2>Seal</h2>
         <div className="part-body">
           {open ? (
@@ -152,8 +68,95 @@ export function BoardView({ state, now, busy, nameOf, unregistered, onSeal }: Bo
           )}
         </div>
       </section>
-
-      <section className="part">
+    ),
+    bank: (
+      <section className="part" key="bank">
+        <h2>Bank</h2>
+        <div className="part-body">
+          <p className="lede">
+            The paper is drawn box by box, so every candidate gets the same mix. {count(paperSize, "question")},{" "}
+            {paperMinutes(state)} minutes of work in a {state.durationMinutes}-minute exam.
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Box</th>
+                <th scope="col" className="num">On the paper</th>
+                <th scope="col" className="num">Spares</th>
+                <th scope="col" className="num">Minutes each</th>
+                <th scope="col">In the bank</th>
+              </tr>
+            </thead>
+            <tbody>
+              {state.boxes.map((box) => (
+                <tr key={box.index}>
+                  <th scope="row">{boxName(box)}</th>
+                  <td className="num">{box.pickCount}</td>
+                  <td className="num">{box.spareCount}</td>
+                  <td className="num">{minutesText(box.minutesX10)}</td>
+                  <td>
+                    <span className="fill">
+                      <progress max={box.needed} value={Math.min(box.size, box.needed)} aria-label={`${boxName(box)} filled`} />
+                      <span className={box.size < box.needed ? "short" : undefined}>
+                        {box.size} of {box.needed} needed
+                      </span>
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="aside">
+            A box needs {state.bankMultiple} times as many questions as the paper takes from it, so knowing the bank
+            says little about the paper.
+          </p>
+        </div>
+      </section>
+    ),
+    centres: (
+      <section className="part" key="centres">
+        <h2>Centres</h2>
+        <div className="part-body">
+          <p className="lede">
+            Each centre gives the board a public key. Question keys are later locked to these, one copy per centre.
+          </p>
+          {state.centres.length === 0 ? (
+            <p className="empty">No centre is registered yet. The bank can't be sealed without one.</p>
+          ) : (
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Centre</th>
+                  <th scope="col">Account</th>
+                  <th scope="col">Public key</th>
+                </tr>
+              </thead>
+              <tbody>
+                {state.centres.map((centre) => (
+                  <tr key={centre.address}>
+                    <th scope="row">{nameOf(centre.address)}</th>
+                    <td className="hex">{shortHex(centre.address)}</td>
+                    <td className="hex">{shortHex(hexOf(centre.publicKey), 10, 8)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {open && unregistered.length > 0 && (
+            <p className="actions">
+              {unregistered.map((centre) => (
+                <button key={centre.label} type="button" className="button quiet" disabled={busy !== null} onClick={centre.onRegister}>
+                  Register {centre.label}
+                </button>
+              ))}
+              <span className="aside">In this demo the app works out the centre's public key for you.</span>
+            </p>
+          )}
+        </div>
+      </section>
+    ),
+    schedule: (
+      <section className="part" key="schedule">
         <h2>Schedule</h2>
         <div className="part-body">
           <dl className="facts">
@@ -169,9 +172,10 @@ export function BoardView({ state, now, busy, nameOf, unregistered, onSeal }: Bo
           </dl>
         </div>
       </section>
-
-      {state.paper.length > 0 && (
-        <section className="part">
+    ),
+    paper:
+      state.paper.length > 0 ? (
+        <section className="part" key="paper">
           <h2>Paper</h2>
           <div className="part-body">
             <p className="lede">
@@ -199,9 +203,14 @@ export function BoardView({ state, now, busy, nameOf, unregistered, onSeal }: Bo
             </table>
           </div>
         </section>
-      )}
-    </>
-  );
+      ) : null,
+  };
+  // What matters at this stage comes first.
+  const order = open
+    ? [sections.seal, sections.bank, sections.centres, sections.schedule]
+    : [sections.seal, sections.paper, sections.bank, sections.centres, sections.schedule];
+
+  return <>{order}</>;
 }
 
 function setterCount(state: ExamState): number {

@@ -1,7 +1,7 @@
 // What an exam centre sees and does: nothing until the paper is drawn, then
 // the paper itself, opened with the centre's own key.
 
-import { PHASE } from "../lib/zerohour.ts";
+import { PHASE, spareLeft } from "../lib/zerohour.ts";
 import type { ExamState, OpenedQuestion, PaperSlot } from "../lib/zerohour.ts";
 import { clock, count, minutesText, shortHex } from "./format.ts";
 
@@ -25,6 +25,12 @@ export function CentreView(props: CentreViewProps) {
 
   return (
     <>
+
+      <section className="part">
+        <h2>Paper</h2>
+        <div className="part-body">{state.phase === PHASE.Drawn ? <Paper {...props} /> : <NoPaperYet state={state} />}</div>
+      </section>
+
       <section className="part">
         <h2>This centre</h2>
         <div className="part-body">
@@ -47,11 +53,6 @@ export function CentreView(props: CentreViewProps) {
             </>
           )}
         </div>
-      </section>
-
-      <section className="part">
-        <h2>Paper</h2>
-        <div className="part-body">{state.phase === PHASE.Drawn ? <Paper {...props} /> : <NoPaperYet state={state} />}</div>
       </section>
     </>
   );
@@ -109,18 +110,21 @@ function Paper({ state, now, name, opened, busy, local, onFlag, onReplace, onRev
                 <div className="q-body">
                   {question.status === "ok" && <p className="q-text">{question.text}</p>}
                   {question.status === "waiting" && (
-                    <p className="q-missing">
+                    <p className={over || late ? "q-missing" : "q-locked"}>
+                      {!over && !late && <span className="lock-bar" aria-hidden="true" />}
                       {over
                         ? "The key for this question never arrived."
                         : late
-                          ? "The setter missed the deadline for this key."
-                          : `Waiting for the setter's key. Due in ${clock((slot?.keyDeadline ?? now) - now)}.`}
+                          ? spareLeft(state, question.box)
+                            ? "The setter missed the deadline for this key."
+                            : "Late, and this box has no spare left. The setter can still post the key until the exam ends."
+                          : `Key due in ${clock((slot?.keyDeadline ?? now) - now)}`}
                     </p>
                   )}
                   {question.status === "bad-key" && (
                     <p className="q-missing">The key posted for this question doesn't match the sealed fingerprint.</p>
                   )}
-                  {!over && question.status === "waiting" && late && (
+                  {!over && question.status === "waiting" && late && spareLeft(state, question.box) && (
                     <button type="button" className="button" disabled={busy !== null} onClick={() => onReplace(question.box, question.slot)}>
                       Bring in a spare
                     </button>

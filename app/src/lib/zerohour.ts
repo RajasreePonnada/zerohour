@@ -24,6 +24,7 @@ export interface BoxInfo {
   spareCount: number;
   size: number; // questions currently in the bank for this box
   needed: number; // questions the box must hold before the bank can be sealed
+  sparesUsed: number; // spares already brought in to replace late questions
 }
 
 export interface BankQuestion {
@@ -123,9 +124,10 @@ export async function loadExam(ctx: Context): Promise<ExamState> {
 
   const boxes: BoxInfo[] = await Promise.all(
     Array.from({ length: Number(boxCount) }, async (_, index) => {
-      const [box, size] = await Promise.all([
+      const [box, size, sparesUsed] = await Promise.all([
         read({ ...zh, functionName: "getBox", args: [index] }),
         read({ ...zh, functionName: "boxSize", args: [index] }),
+        read({ ...zh, functionName: "sparesUsed", args: [index] }),
       ]);
       return {
         index,
@@ -136,6 +138,7 @@ export async function loadExam(ctx: Context): Promise<ExamState> {
         spareCount: box.spareCount,
         size: Number(size),
         needed: Math.max(box.pickCount * bankMultiple, box.pickCount + box.spareCount),
+        sparesUsed: Number(sparesUsed),
       };
     }),
   );
@@ -354,6 +357,12 @@ export async function myQuestions(state: ExamState, setter: Address, setterSeed:
 /// This setter's questions that are on the paper.
 export function myPaperSlots(state: ExamState, setter: Address): PaperSlot[] {
   return state.paper.filter((slot) => sameAddress(slot.setter, setter));
+}
+
+/// True while a late question in this box can still be swapped for a spare.
+export function spareLeft(state: ExamState, box: number): boolean {
+  const info = state.boxes[box];
+  return info !== undefined && info.sparesUsed < info.spareCount;
 }
 
 /// Paper questions whose keys this setter can make public after the exam.

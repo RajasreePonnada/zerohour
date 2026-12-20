@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { PHASE, keysOwed, myPaperSlots, revealsOwed } from "../lib/zerohour.ts";
+import { PHASE, keysOwed, myPaperSlots, revealsOwed, spareLeft } from "../lib/zerohour.ts";
 import type { ExamState, NewQuestion, OwnQuestion, PaperSlot } from "../lib/zerohour.ts";
 import { boxName } from "./BoardView.tsx";
 import { clock, count, minutesText, shortHex } from "./format.ts";
@@ -219,7 +219,7 @@ function PaperDuties({ state, now, address, busy, onPostKeys, onReveal, slots }:
               <tr key={slot.id}>
                 <th scope="row">No. {slot.id}</th>
                 <td>{boxName(state.boxes[slot.box])}</td>
-                <td className={!slot.keysPosted && !over ? "short" : undefined}>{keyStatus(slot, now, over)}</td>
+                <td className={!slot.keysPosted && !over ? "short" : undefined}>{keyStatus(state, slot, now, over)}</td>
               </tr>
             ))}
           </tbody>
@@ -242,10 +242,14 @@ function PaperDuties({ state, now, address, busy, onPostKeys, onReveal, slots }:
   );
 }
 
-function keyStatus(slot: PaperSlot, now: number, over: boolean): string {
+function keyStatus(state: ExamState, slot: PaperSlot, now: number, over: boolean): string {
   if (slot.revealed) return "Public";
   if (slot.keysPosted) return "With the centres";
   if (over) return "Never posted";
-  if (now > slot.keyDeadline) return "Late. A spare can take this question's place.";
+  if (now > slot.keyDeadline) {
+    return spareLeft(state, slot.box)
+      ? "Late. Post now, or a centre may swap in a spare."
+      : "Late. No spare is left, so post it now.";
+  }
   return `Due in ${clock(slot.keyDeadline - now)}`;
 }
