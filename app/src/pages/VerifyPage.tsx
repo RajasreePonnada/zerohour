@@ -12,6 +12,8 @@ export function VerifyPage({ ctx, state }: PageProps) {
     state.drawSeed,
     state.paper.map((slot) => slot.id).join(","),
     Object.keys(state.revealedKeys).length,
+    state.lockedKeys.length,
+    state.chainTime >= state.endTime,
     state.drawVerified,
   ].join(":");
   const report = useAsync(async () => audit(state, await gatherEvidence(ctx, state)), [recordKey]);

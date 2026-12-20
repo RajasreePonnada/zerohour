@@ -32,6 +32,7 @@ export function CentrePage({ ctx, state, now, account, action, nameOf, local }: 
       state={state}
       now={now}
       name={nameOf(account.address)}
+      nameOf={nameOf}
       registeredKey={registeredKey}
       keyMatches={keyMatches}
       opened={opened}

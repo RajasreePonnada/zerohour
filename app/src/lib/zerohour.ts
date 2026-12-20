@@ -46,6 +46,7 @@ export interface PaperSlot {
   revealed: boolean;
   flags: number;
   keyDeadline: number;
+  spare: boolean; // brought in to replace a late question
 }
 
 export interface CentreInfo {
@@ -151,11 +152,13 @@ export async function loadExam(ctx: Context): Promise<ExamState> {
   );
 
   const fromBlock = BigInt(ctx.deployment.fromBlock ?? 0);
-  const [submitted, locked, revealed] = await Promise.all([
+  const [submitted, locked, revealed, replaced] = await Promise.all([
     client.getContractEvents({ ...zh, eventName: "QuestionSubmitted", fromBlock, strict: true }),
     client.getContractEvents({ ...zh, eventName: "LockedKeyPosted", fromBlock, strict: true }),
     client.getContractEvents({ ...zh, eventName: "KeyRevealed", fromBlock, strict: true }),
+    client.getContractEvents({ ...zh, eventName: "QuestionReplaced", fromBlock, strict: true }),
   ]);
+  const spares = new Set(replaced.map((log) => log.args.newId));
 
   const questions: BankQuestion[] = submitted
     .map((log) => ({
@@ -203,6 +206,7 @@ export async function loadExam(ctx: Context): Promise<ExamState> {
           revealed: q.revealed,
           flags: q.flags,
           keyDeadline: Number(q.keyDeadline),
+          spare: spares.has(ids[cursor]),
         });
       }
     }

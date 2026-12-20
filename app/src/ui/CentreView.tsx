@@ -9,6 +9,7 @@ export interface CentreViewProps {
   state: ExamState;
   now: number;
   name: string;
+  nameOf: (address: string) => string;
   registeredKey: string | null; // the public key the board registered for this centre
   keyMatches: boolean | null; // null while this browser is still rebuilding its key pair
   opened: OpenedQuestion[] | null; // null while this browser is still opening the paper
@@ -68,7 +69,7 @@ function NoPaperYet({ state }: { state: ExamState }) {
   );
 }
 
-function Paper({ state, now, name, opened, busy, local, onFlag, onReplace, onReveal, onSkipTo }: CentreViewProps) {
+function Paper({ state, now, name, nameOf, opened, busy, local, onFlag, onReplace, onReveal, onSkipTo }: CentreViewProps) {
   const over = now >= state.endTime;
   const subjects = [...new Set(state.boxes.map((box) => box.subject))].join(" and ");
   const slotOf = (question: OpenedQuestion): PaperSlot | undefined =>
@@ -114,6 +115,8 @@ function Paper({ state, now, name, opened, busy, local, onFlag, onReplace, onRev
           {opened.map((question, index) => {
             const slot = slotOf(question);
             const late = slot !== undefined && now > slot.keyDeadline;
+            const who = slot ? nameOf(slot.setter) : "the setter";
+            const spareNote = slot?.spare ? "Spare. " : "";
             return (
               <li key={`${question.box}-${question.slot}`}>
                 <span className="q-number">{index + 1}.</span>
@@ -123,12 +126,12 @@ function Paper({ state, now, name, opened, busy, local, onFlag, onReplace, onRev
                     <p className={over || late ? "q-missing" : "q-locked"}>
                       {!over && !late && <span className="lock-bar" aria-hidden="true" />}
                       {over
-                        ? "The key for this question never arrived."
+                        ? `${spareNote}${who}'s key never arrived.`
                         : late
                           ? spareLeft(state, question.box)
-                            ? "The setter missed the deadline for this key."
-                            : "Late, and this box has no spare left. The setter can still post the key until the exam ends."
-                          : `Key due in ${clock((slot?.keyDeadline ?? now) - now)}`}
+                            ? `${spareNote}${who} missed the deadline for this key.`
+                            : `${spareNote}${who} is late and this box has no spare left. ${who} can still post the key until the exam ends.`
+                          : `${spareNote}${who}'s key due in ${clock((slot?.keyDeadline ?? now) - now)}`}
                     </p>
                   )}
                   {question.status === "bad-key" && (
@@ -144,7 +147,10 @@ function Paper({ state, now, name, opened, busy, local, onFlag, onReplace, onRev
                       Flag the key
                     </button>
                   )}
-                  <p className="q-meta">Bank question no. {question.id}</p>
+                  <p className="q-meta">
+                    Bank question no. {question.id}
+                    {slot?.spare ? ", a spare" : ""}
+                  </p>
                 </div>
                 <span className="q-marks">[{minutesText(state.boxes[question.box].minutesX10)} min]</span>
               </li>
