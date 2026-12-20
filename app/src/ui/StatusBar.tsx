@@ -12,6 +12,7 @@ const STEP_OF: Record<Stage, number> = {
   lapsed: 0,
   sealed: 1,
   "zero-hour": 1,
+  missed: 1,
   drawing: 1,
   exam: 2,
   revealing: 3,
@@ -22,7 +23,8 @@ const HEADLINE: Record<Stage, string> = {
   open: "The bank is open. Setters are adding encrypted questions.",
   lapsed: "The start time passed before the bank was sealed, so this exam can't run. Deploy a new one.",
   sealed: "The bank is sealed. No paper exists yet.",
-  "zero-hour": "Zero hour. Anyone can draw the paper now.",
+  "zero-hour": "The exam has started and has no paper yet. Draw it now.",
+  missed: "The exam ended without a draw, so no paper was ever made. Deploy a new exam to run it again.",
   drawing: "The draw has started and is waiting to be finished.",
   exam: "The exam is running. Only the centres can read the paper.",
   revealing: "The exam is over. The keys can now be made public.",
@@ -74,8 +76,10 @@ export function StatusBar({ state, now, local, busy, onDraw, onJump }: StatusBar
         )}
         {(stage === "zero-hour" || stage === "drawing") && (
           <p className="countdown">
-            <span className="countdown-digits">{clock(0)}</span>
-            <span className="countdown-label">start time reached at {timeOfDay(state.releaseTime)}</span>
+            <span className="countdown-digits">{clock(state.endTime - now)}</span>
+            <span className="countdown-label">
+              left in the exam, which ends at {timeOfDay(state.endTime)}
+            </span>
           </p>
         )}
       </div>
@@ -85,6 +89,12 @@ export function StatusBar({ state, now, local, busy, onDraw, onJump }: StatusBar
           <button type="button" className="button" disabled={busy !== null} onClick={onDraw}>
             {stage === "drawing" ? "Finish the draw" : "Draw the paper"}
           </button>
+        )}
+        {stage === "zero-hour" && (
+          <span className="short">
+            Every second counts: setters get {state.keyWindow} seconds after the draw to post keys, and a draw after{" "}
+            {timeOfDay(state.endTime)} is refused.
+          </span>
         )}
         {local && waitingFor && stage !== "open" && (
           <button type="button" className="button quiet" disabled={busy !== null} onClick={() => onJump(waitingFor.until)}>

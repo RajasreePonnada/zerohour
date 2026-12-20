@@ -295,6 +295,9 @@ contract ZeroHour is AccessControl {
     /// @notice Ask for the random seed. Anyone may call, once, from release time.
     function requestDraw() external inPhase(Phase.Sealed) {
         if (block.timestamp < releaseTime) revert TooEarly(releaseTime);
+        // A paper drawn after the exam is over could never be sat: keys can't
+        // be posted any more. Refuse it, so the record shows the exam lapsed.
+        if (block.timestamp >= endTime) revert ExamEnded();
         phase = Phase.DrawRequested;
         drawRequestedAt = uint64(block.timestamp);
         uint256 requestId = randomness.requestRandomness();

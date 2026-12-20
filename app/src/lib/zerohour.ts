@@ -245,11 +245,23 @@ export function readyToSeal(state: ExamState): boolean {
 }
 
 /// Where the exam stands for a person looking at it, given the chain's clock.
-export type Stage = "open" | "lapsed" | "sealed" | "zero-hour" | "drawing" | "exam" | "revealing" | "revealed";
+export type Stage =
+  | "open"
+  | "lapsed"
+  | "sealed"
+  | "zero-hour"
+  | "missed"
+  | "drawing"
+  | "exam"
+  | "revealing"
+  | "revealed";
 
 export function stageOf(state: ExamState, now: number): Stage {
   if (state.phase === PHASE.Setup) return now >= state.releaseTime ? "lapsed" : "open";
-  if (state.phase === PHASE.Sealed) return now >= state.releaseTime ? "zero-hour" : "sealed";
+  if (state.phase === PHASE.Sealed) {
+    if (now >= state.endTime) return "missed";
+    return now >= state.releaseTime ? "zero-hour" : "sealed";
+  }
   if (state.phase !== PHASE.Drawn) return "drawing";
   if (state.fullyRevealed) return "revealed";
   return now >= state.endTime ? "revealing" : "exam";

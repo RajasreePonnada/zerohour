@@ -34,7 +34,7 @@ them can leak it.
 stateDiagram-v2
     [*] --> Setup
     Setup --> Sealed: sealBank()
-    Sealed --> DrawRequested: requestDraw(), from release time
+    Sealed --> DrawRequested: requestDraw(), between release and end time
     DrawRequested --> SeedReady: Chainlink VRF delivers the seed
     SeedReady --> Drawn: drawPaper()
     Drawn --> Drawn: postLockedKeys(), spares, revealKey() after end time
@@ -85,7 +85,7 @@ exam's duration.
 | `registerCentre(centre, publicKey)` | Board | Setup |
 | `submitQuestion(box, keyHash, chapter, ciphertext)` | Setter | Setup |
 | `sealBank()` | Board | Setup, before release time |
-| `requestDraw()` | Anyone | From release time, once |
+| `requestDraw()` | Anyone | Between release and end time, once |
 | `drawPaper()` | Anyone | After the seed arrives |
 | `postLockedKeys(id, lockedKeys)` | The question's setter | After the draw, before the end |
 | `flagBadKey(id)` | A centre | After keys are posted |

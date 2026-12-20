@@ -358,6 +358,23 @@ contract ZeroHourTest is Test {
         zh.requestDraw();
     }
 
+    function test_RevertWhen_DrawRequestedAfterExamEnded() public {
+        _fillBank(zh);
+        _seal(zh);
+        vm.warp(endTime);
+        vm.expectRevert(ZeroHour.ExamEnded.selector);
+        zh.requestDraw();
+        assertEq(uint8(zh.phase()), uint8(ZeroHour.Phase.Sealed));
+    }
+
+    function test_DrawRequestedInLastSecondOfExam() public {
+        _fillBank(zh);
+        _seal(zh);
+        vm.warp(endTime - 1);
+        zh.requestDraw();
+        assertEq(uint8(zh.phase()), uint8(ZeroHour.Phase.DrawRequested));
+    }
+
     function test_RevertWhen_SecondDrawRequested() public {
         _fillBank(zh);
         _seal(zh);
