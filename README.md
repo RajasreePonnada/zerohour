@@ -42,6 +42,9 @@ stateDiagram-v2
 
 ## Design decisions
 
+The full architecture, the cryptography, the seven public checks and the reasoning behind
+every decision are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 | Decision | Why |
 |----------|-----|
 | No finished paper exists before the exam | Nothing to steal from a press, a truck or an office |
@@ -111,7 +114,7 @@ What each leak route runs into:
 | A question setter | Knows only their own questions, not which are picked |
 | Someone watching the chain during the exam | Sees only keys locked for the centres |
 
-The test suite (51 tests) covers:
+The test suite (53 tests) covers:
 
 - The full lifecycle, end to end, and the same draw running through the Chainlink adapter
 - A fuzz test: for any seed, the paper has exactly the blueprint's mix with no repeats
