@@ -2,6 +2,7 @@
 // the paper itself, opened with the centre's own key.
 
 import { PHASE, spareLeft } from "../lib/zerohour.ts";
+import { boxName } from "./BoardView.tsx";
 import type { ExamState, OpenedQuestion, PaperSlot } from "../lib/zerohour.ts";
 import { clock, count, minutesText, shortHex } from "./format.ts";
 
@@ -90,6 +91,19 @@ function Paper({ state, now, name, nameOf, opened, busy, local, onFlag, onReplac
     .filter(({ question }) => question.status === "waiting" && slotOf(question)?.keyDeadline === nextDeadline)
     .map(({ number }) => number);
   const spareInPlay = state.boxes.some((box) => box.sparesUsed > 0);
+  // Says why a late question can't get a spare: spares belong to a box, and
+  // the box's spares already sit elsewhere on the paper.
+  const noSpareReason = (question: OpenedQuestion): string => {
+    const info = state.boxes[question.box];
+    const label = info ? boxName(info) : "this box";
+    const takers = opened
+      .map((other, index) => ({ other, number: index + 1 }))
+      .filter(({ other }) => other !== question && other.box === question.box && slotOf(other)?.spare)
+      .map(({ number }) => number);
+    if (takers.length === 0) return `${label} has no spare left.`;
+    if (info?.spareCount === 1) return `${label} has only one spare, and it is already question ${takers[0]}.`;
+    return `All ${label} spares are in use, as ${questionList(takers)}.`;
+  };
   const questionList = (numbers: number[]): string =>
     numbers.length === 1
       ? `question ${numbers[0]}`
@@ -130,7 +144,7 @@ function Paper({ state, now, name, nameOf, opened, busy, local, onFlag, onReplac
                         : late
                           ? spareLeft(state, question.box)
                             ? `${spareNote}${who} missed the deadline for this key.`
-                            : `${spareNote}${who} is late and this box has no spare left. ${who} can still post the key until the exam ends.`
+                            : `${spareNote}${who} is late. ${noSpareReason(question)} ${who} can still post the key until the exam ends.`
                           : `${spareNote}${who}'s key due in ${clock((slot?.keyDeadline ?? now) - now)}`}
                     </p>
                   )}
