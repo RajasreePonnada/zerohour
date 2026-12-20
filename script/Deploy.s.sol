@@ -88,7 +88,7 @@ contract Deploy is Script {
 
         c.setters = vm.envOr("DEMO_SETTERS", ",", new address[](0));
         c.demoAccounts = vm.envOr("DEMO_ACCOUNTS", ",", new address[](0));
-        c.demoFunding = vm.envOr("DEMO_FUNDING_WEI", uint256(0.005 ether));
+        c.demoFunding = vm.envOr("DEMO_FUNDING_WEI", uint256(0.01 ether));
     }
 
     function _demoSetup(ZeroHour zeroHour, Config memory c, address deployer) internal {
@@ -109,7 +109,7 @@ contract Deploy is Script {
         address[] memory accounts = vm.envOr("DEMO_ACCOUNTS", ",", new address[](0));
         require(accounts.length > 0, "DEMO_ACCOUNTS is not set");
         vm.startBroadcast();
-        _topUp(accounts, vm.envOr("DEMO_FUNDING_WEI", uint256(0.005 ether)));
+        _topUp(accounts, vm.envOr("DEMO_FUNDING_WEI", uint256(0.01 ether)));
         vm.stopBroadcast();
     }
 

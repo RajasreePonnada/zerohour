@@ -14,9 +14,14 @@ export interface Deployment {
   multicall?: boolean; // whether reads can be bundled through the chain's Multicall3 contract
 }
 
+// On Arbitrum the fee actually paid is the network's base fee; what a transaction
+// states is only a ceiling. The base fee can double within minutes, and a ceiling
+// that has fallen below it gets the transaction refused, so leave generous room.
+const TESTNET_CHAIN: Chain = { ...arbitrumSepolia, fees: { baseFeeMultiplier: 3 } };
+
 export function chainFor(deployment: Deployment): Chain {
   if (deployment.chainId === foundry.id) return foundry;
-  if (deployment.chainId === arbitrumSepolia.id) return arbitrumSepolia;
+  if (deployment.chainId === arbitrumSepolia.id) return TESTNET_CHAIN;
   throw new Error(`Unsupported chain ${deployment.chainId}`);
 }
 

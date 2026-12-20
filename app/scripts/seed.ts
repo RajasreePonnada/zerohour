@@ -108,7 +108,7 @@ async function main(): Promise<void> {
   }
   if (firstPending) {
     const trial = await encryptQuestion(seeds[firstPending.setter], firstPending.question.text);
-    const [gas, fees] = await Promise.all([
+    const [gas, price] = await Promise.all([
       client.estimateContractGas({
         address: deployment.zeroHour,
         abi: zeroHourAbi,
@@ -116,9 +116,9 @@ async function main(): Promise<void> {
         args: [firstPending.box, trial.keyHash, firstPending.question.chapter, toHex(trial.ciphertext)],
         account: setters[firstPending.setter].address,
       }),
-      client.estimateFeesPerGas(),
+      client.getGasPrice(),
     ]);
-    const each = (gas * fees.maxFeePerGas * 13n) / 10n; // with headroom for longer questions and fee swings
+    const each = gas * price * 2n; // twice today's price, as room for longer questions and fee swings
     const short: string[] = [];
     for (let i = 0; i < setters.length; i++) {
       const need = each * BigInt(pending[i]);
