@@ -196,7 +196,17 @@ export function BoardView({ state, now, busy, nameOf, unregistered, onSeal }: Bo
                     <th scope="row">No. {slot.id}</th>
                     <td>{boxName(state.boxes[slot.box])}</td>
                     <td>{nameOf(slot.setter)}</td>
-                    <td>{slot.revealed ? "Public" : slot.keysPosted ? "With the centres" : "Not posted yet"}</td>
+                    <td className={!slot.keysPosted && now >= state.endTime ? "short" : undefined}>
+                      {!slot.keysPosted && now >= state.endTime
+                        ? slot.revealed
+                          ? "Public, but never reached the centres"
+                          : "Never reached the centres"
+                        : slot.revealed
+                          ? "Public"
+                          : slot.keysPosted
+                            ? "With the centres"
+                            : "Not posted yet"}
+                    </td>
                   </tr>
                 ))}
               </tbody>

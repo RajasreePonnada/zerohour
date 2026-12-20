@@ -366,8 +366,10 @@ export function spareLeft(state: ExamState, box: number): boolean {
 }
 
 /// Paper questions whose keys this setter can make public after the exam.
+/// That includes keys that never reached the centres: the contract still
+/// accepts them after the end, so the public can check those questions too.
 export function revealsOwed(state: ExamState, setter: Address): PaperSlot[] {
-  return myPaperSlots(state, setter).filter((slot) => slot.keysPosted && !slot.revealed);
+  return myPaperSlots(state, setter).filter((slot) => !slot.revealed);
 }
 
 /// Paper questions this setter still has to post locked keys for.

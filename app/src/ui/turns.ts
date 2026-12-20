@@ -72,8 +72,10 @@ export function turnsFor(state: ExamState, now: number, addressOf: Record<DemoRo
       const owed = revealsOwed(state, addressOf[role]);
       if (owed.length > 0) turns.push({ pane: "setter", role, text: `${label}: make ${count(owed.length, "key")} public.` });
     }
-    if (!turns.some((turn) => turn.pane === "setter")) {
-      turns.push({ pane: "centre", role: "centre1", text: "Make the remaining keys public." });
+    // A centre can publish only the keys it received.
+    const held = state.paper.filter((slot) => slot.keysPosted && !slot.revealed).length;
+    if (held > 0) {
+      turns.push({ pane: "centre", role: "centre1", text: `Make the ${count(held, "key")} this centre holds public.` });
     }
   }
 

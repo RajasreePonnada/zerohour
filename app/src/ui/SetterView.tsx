@@ -235,6 +235,12 @@ function PaperDuties({ state, now, address, busy, onPostKeys, onReveal, slots }:
               Make keys public for {count(toReveal.length, "question")}
             </button>
           )}
+          {over && toReveal.some((slot) => !slot.keysPosted) && (
+            <span className="aside">
+              Some of these keys never reached the centres. Making them public still lets anyone check those questions
+              came from the sealed bank.
+            </span>
+          )}
           {!over && owed.length === 0 && <span className="aside">All your keys are with the centres. After the exam you can make them public.</span>}
         </p>
       </div>
@@ -243,9 +249,9 @@ function PaperDuties({ state, now, address, busy, onPostKeys, onReveal, slots }:
 }
 
 function keyStatus(state: ExamState, slot: PaperSlot, now: number, over: boolean): string {
-  if (slot.revealed) return "Public";
+  if (slot.revealed) return slot.keysPosted ? "Public" : "Public, but never reached the centres";
   if (slot.keysPosted) return "With the centres";
-  if (over) return "Never posted";
+  if (over) return "Never reached the centres";
   if (now > slot.keyDeadline) {
     return spareLeft(state, slot.box)
       ? "Late. Post now, or a centre may swap in a spare."

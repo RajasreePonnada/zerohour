@@ -124,6 +124,7 @@ export interface Audit {
   timing: { verdict: Verdict; requestedAt: number };
   draw: { verdict: Verdict; seed: bigint; drawnCount: number; contractAgrees: boolean };
   paper: { verdict: Verdict; replaced: number };
+  delivery: { verdict: Verdict; delivered: number; total: number };
   secrecy: { verdict: Verdict; firstRevealAt: number | null };
   questions: { verdict: Verdict; revealed: number; total: number; wrong: number[] };
   paperText: AuditedQuestion[];
@@ -180,13 +181,30 @@ export async function audit(state: ExamState, evidence: Evidence): Promise<Audit
     replaced: evidence.replacements.length,
   };
 
-  // 5. No bare key appeared before the exam ended.
+  // 5. Every paper question reached the centres while the exam was on. Keys
+  //    can only be posted before the end, so a missing one means candidates
+  //    sat without that question.
+  const delivered = state.paper.filter((slot) => slot.keysPosted).length;
+  const over = state.chainTime >= state.endTime;
+  const delivery = {
+    verdict: (!drawnPhase
+      ? "pending"
+      : delivered === state.paper.length && state.paper.length > 0
+        ? "pass"
+        : over
+          ? "fail"
+          : "pending") as Verdict,
+    delivered,
+    total: state.paper.length,
+  };
+
+  // 6. No bare key appeared before the exam ended.
   const secrecy = {
     verdict: (evidence.firstRevealAt === null ? "pending" : evidence.firstRevealAt >= state.endTime ? "pass" : "fail") as Verdict,
     firstRevealAt: evidence.firstRevealAt,
   };
 
-  // 6. Every paper question opens with its public key into the sealed text.
+  // 7. Every paper question opens with its public key into the sealed text.
   const paperText: AuditedQuestion[] = await Promise.all(
     state.paper.map(async (slot): Promise<AuditedQuestion> => {
       const base = { id: slot.id, box: slot.box, slot: slot.slot };
@@ -212,6 +230,6 @@ export async function audit(state: ExamState, evidence: Evidence): Promise<Audit
     wrong,
   };
 
-  const verdicts = [bank.verdict, timing.verdict, draw.verdict, paper.verdict, secrecy.verdict, questions.verdict];
-  return { bank, timing, draw, paper, secrecy, questions, paperText, allPassed: verdicts.every((v) => v === "pass") };
+  const verdicts = [bank.verdict, timing.verdict, draw.verdict, paper.verdict, delivery.verdict, secrecy.verdict, questions.verdict];
+  return { bank, timing, draw, paper, delivery, secrecy, questions, paperText, allPassed: verdicts.every((v) => v === "pass") };
 }

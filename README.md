@@ -196,7 +196,7 @@ The local accounts are anvil's public test accounts. They are for this local cha
 A complete demo exam has run on this deployment (20 Dec 2026): 60 encrypted questions
 sealed, a 6-question paper drawn at the start time with Chainlink's random number, keys
 locked to two centres and opened at one during the exam, every key made public after it,
-and all six public checks passing. The whole record can be read on the explorer.
+and every public check passing. The whole record can be read on the explorer.
 
 Each exam is one contract that runs once, so later rehearsals deploy new ones; this table
 names the exam shown in the demo.
@@ -256,7 +256,7 @@ with one spare per box, and two centres.
 - [x] Testnet deployment
 - [x] Web app on a local chain: exam board, setter, centre and public check pages
 - [x] Web app testnet mode, checked on a local stand-in for the network
-- [x] Web app on the testnet: a full demo exam, all public checks passing
+- [x] Web app on the testnet: a full demo exam, every public check passing
 
 ## Team
 

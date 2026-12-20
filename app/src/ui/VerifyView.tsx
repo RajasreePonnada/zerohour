@@ -130,21 +130,28 @@ function hasFailure(report: Audit): boolean {
 }
 
 function verdictsOf(report: Audit): Verdict[] {
-  return [report.bank, report.timing, report.draw, report.paper, report.secrecy, report.questions].map((part) => part.verdict);
+  return [report.bank, report.timing, report.draw, report.paper, report.delivery, report.secrecy, report.questions].map(
+    (part) => part.verdict,
+  );
 }
 
 function summary(report: Audit): string {
   const verdicts = verdictsOf(report);
   const passed = verdicts.filter((verdict) => verdict === "pass").length;
-  if (verdicts.includes("fail")) return "A check failed. This exam's public record doesn't hold together.";
-  if (report.allPassed) {
-    return "All six checks pass. The paper came from the sealed bank, picked by the public random number, and no key was public before the exam ended.";
+  const failed = verdicts.filter((verdict) => verdict === "fail").length;
+  if (failed === 1 && report.delivery.verdict === "fail") {
+    const missing = report.delivery.total - report.delivery.delivered;
+    return `The record holds together, but ${count(missing, "question")} never reached the centres. Candidates sat an incomplete paper, and anyone can see that.`;
   }
-  return `${passed} of 6 checks pass so far. The rest become possible as the exam moves on.`;
+  if (failed > 0) return "A check failed. This exam's public record doesn't hold together.";
+  if (report.allPassed) {
+    return `All ${verdicts.length} checks pass. The paper came from the sealed bank, picked by the public random number, reached every centre, and no key was public before the exam ended.`;
+  }
+  return `${passed} of ${verdicts.length} checks pass so far. The rest become possible as the exam moves on.`;
 }
 
 function rows(state: ExamState, report: Audit): { check: string; verdict: Verdict; found: ReactNode }[] {
-  const { bank, timing, draw, paper, secrecy, questions } = report;
+  const { bank, timing, draw, paper, delivery, secrecy, questions } = report;
   const noPaper = "No paper has been drawn yet.";
 
   return [
@@ -196,6 +203,18 @@ function rows(state: ExamState, report: Audit): { check: string; verdict: Verdic
             : paper.replaced === 0
               ? "The first questions drawn in each box. None was replaced."
               : `${count(paper.replaced, "question")} ${paper.replaced === 1 ? "was" : "were"} replaced, each by the next spare in line.`,
+    },
+    {
+      check: "Every question reached the centres",
+      verdict: delivery.verdict,
+      found:
+        delivery.total === 0
+          ? noPaper
+          : delivery.verdict === "pass"
+            ? `Keys for all ${delivery.total} questions were posted to the centres before the exam ended.`
+            : delivery.verdict === "fail"
+              ? `Keys for ${count(delivery.total - delivery.delivered, "question")} never reached the centres before the exam ended.`
+              : `${delivery.delivered} of ${count(delivery.total, "key")} posted to the centres so far.`,
     },
     {
       check: "No key was public during the exam",
