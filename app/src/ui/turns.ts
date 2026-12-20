@@ -6,7 +6,7 @@ import type { DemoRole } from "../lib/demo.ts";
 import { keysOwed, revealsOwed, stageOf } from "../lib/zerohour.ts";
 import type { ExamState } from "../lib/zerohour.ts";
 import type { PaneId } from "./Desk.tsx";
-import { count, timeOfDay } from "./format.ts";
+import { clock, count, timeOfDay } from "./format.ts";
 
 export interface Turn {
   pane: PaneId;
@@ -43,7 +43,16 @@ export function turnsFor(state: ExamState, now: number, addressOf: Record<DemoRo
     for (const { role, label } of SETTERS) {
       const owed = keysOwed(state, addressOf[role]);
       const late = owed.filter((slot) => now > slot.keyDeadline).length;
-      if (owed.length > 0) {
+      // A spare just brought in is the easiest key to miss: its setter may
+      // think they had already finished.
+      const spare = owed.find((slot) => slot.spare && now <= slot.keyDeadline);
+      if (spare) {
+        turns.push({
+          pane: "setter",
+          role,
+          text: `${label}: a spare of yours was just brought in. Post its key within ${clock(spare.keyDeadline - now)}.`,
+        });
+      } else if (owed.length > 0) {
         turns.push({
           pane: "setter",
           role,

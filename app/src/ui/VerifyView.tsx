@@ -202,7 +202,9 @@ function rows(state: ExamState, report: Audit): { check: string; verdict: Verdic
             ? "The paper holds a question the draw and its spares don't account for."
             : paper.replaced === 0
               ? "The first questions drawn in each box. None was replaced."
-              : `${count(paper.replaced, "question")} ${paper.replaced === 1 ? "was" : "were"} replaced, each by the next spare in line.`,
+              : paper.replaced === 1
+                ? "1 question was replaced by the next spare in line."
+                : `${paper.replaced} questions were replaced, each by the next spare in line.`,
     },
     {
       check: "Every question reached the centres",

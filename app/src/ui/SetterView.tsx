@@ -252,6 +252,7 @@ function keyStatus(state: ExamState, slot: PaperSlot, now: number, over: boolean
   if (slot.revealed) return slot.keysPosted ? "Public" : "Public, but never reached the centres";
   if (slot.keysPosted) return "With the centres";
   if (over) return "Never reached the centres";
+  if (slot.spare && now <= slot.keyDeadline) return `Spare, brought in. Due in ${clock(slot.keyDeadline - now)}`;
   if (now > slot.keyDeadline) {
     return spareLeft(state, slot.box)
       ? "Late. Post now, or a centre may swap in a spare."

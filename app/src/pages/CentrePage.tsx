@@ -40,7 +40,11 @@ export function CentrePage({ ctx, state, now, account, action, nameOf, local }: 
       local={local}
       onFlag={(id) => void action.run("Flagging the key", "Key flagged.", async () => void (await flagBadKey(ctx, account, id)))}
       onReplace={(box, slot) =>
-        void action.run("Bringing in a spare", "Spare question brought in.", async () => void (await replaceNoShow(ctx, account, box, slot)))
+        void action.run(
+          "Bringing in a spare",
+          `Spare brought in. Its setter has ${state.keyWindow} seconds to post the key; see the Setters pane.`,
+          async () => void (await replaceNoShow(ctx, account, box, slot)),
+        )
       }
       onReveal={reveal}
       onSkipTo={(timestamp) =>
