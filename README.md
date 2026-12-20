@@ -186,10 +186,22 @@ pages. It seals the bank, so restart `anvil` and repeat tab 2 before using the a
 
 The local accounts are anvil's public test accounts. They are for this local chain only.
 
-## Deploy to Arbitrum Sepolia
+## Deployed on Arbitrum Sepolia
 
-Not yet deployed. The address will be added here. These steps have been run against a
-local stand-in for the network, not yet against the network itself.
+| Contract | Address |
+|---|---|
+| ZeroHour | [`0xD768Cb573D47eB473Db0Bd59FBB4d85f961fEaE2`](https://sepolia.arbiscan.io/address/0xD768Cb573D47eB473Db0Bd59FBB4d85f961fEaE2) |
+| ChainlinkRandomness (VRF v2.5 adapter) | [`0xd906115F238481fB86f2FF92fF674a99382C0bd8`](https://sepolia.arbiscan.io/address/0xd906115F238481fB86f2FF92fF674a99382C0bd8) |
+
+A complete demo exam has run on this deployment (20 Dec 2026): 60 encrypted questions
+sealed, a 6-question paper drawn at the start time with Chainlink's random number, keys
+locked to two centres and opened at one during the exam, every key made public after it,
+and all six public checks passing. The whole record can be read on the explorer.
+
+Each exam is one contract that runs once, so later rehearsals deploy new ones; this table
+names the exam shown in the demo.
+
+## Deploy to Arbitrum Sepolia
 
 1. Create a deploy wallet in Foundry's keystore. The key is saved encrypted and never shown.
 
@@ -241,10 +253,10 @@ with one spare per box, and two centres.
 
 - [x] Contracts and tests
 - [x] Chainlink VRF adapter and deploy script
-- [ ] Testnet deployment
+- [x] Testnet deployment
 - [x] Web app on a local chain: exam board, setter, centre and public check pages
 - [x] Web app testnet mode, checked on a local stand-in for the network
-- [ ] Web app on the testnet
+- [x] Web app on the testnet: a full demo exam, all public checks passing
 
 ## Team
 

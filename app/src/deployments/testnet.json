@@ -1,9 +1,9 @@
 {
   "chainId": 421614,
   "rpcUrl": "https://sepolia-rollup.arbitrum.io/rpc",
-  "zeroHour": "0x53eBad5C2e1696118fC3dF2b9B34B3D68158AE8b",
+  "zeroHour": "0xD768Cb573D47eB473Db0Bd59FBB4d85f961fEaE2",
   "randomness": null,
-  "adapter": "0x62fcD424ce83E0FcC3bBF7cfd542683dFE29cFbA",
-  "fromBlock": 339233780,
+  "adapter": "0xd906115F238481fB86f2FF92fF674a99382C0bd8",
+  "fromBlock": 339262383,
   "multicall": true
 }
