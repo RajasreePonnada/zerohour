@@ -3,7 +3,7 @@ import type { Address } from "viem";
 import type { HDAccount } from "viem/accounts";
 import { chainName, explorerUrl, isLocal, jumpTo, publicClientFor } from "./lib/chain.ts";
 import type { Deployment } from "./lib/chain.ts";
-import { DEMO_ROLES, demoAccount, passerbyAccount } from "./lib/demo.ts";
+import { DEMO_ROLES, centreKeysFor, demoAccount, passerbyAccount, setterSeedFor } from "./lib/demo.ts";
 import type { DemoRole } from "./lib/demo.ts";
 import { completeDraw } from "./lib/zerohour.ts";
 import { BoardPage } from "./pages/BoardPage.tsx";
@@ -11,11 +11,15 @@ import { CentrePage } from "./pages/CentrePage.tsx";
 import { SetterPage } from "./pages/SetterPage.tsx";
 import { VerifyPage } from "./pages/VerifyPage.tsx";
 import { Desk, PANE_ORDER, Pane } from "./ui/Desk.tsx";
+import { Lenses, followedQuestion, readLens } from "./ui/Lenses.tsx";
 import type { PaneId } from "./ui/Desk.tsx";
 import { Masthead } from "./ui/Masthead.tsx";
 import { StatusBar } from "./ui/StatusBar.tsx";
 import { shortHex } from "./ui/format.ts";
-import { useAction, useExam } from "./ui/hooks.ts";
+import { StoryBar } from "./ui/StoryBar.tsx";
+import { useAction, useAsync, useExam } from "./ui/hooks.ts";
+import { storyStep } from "./ui/story.ts";
+import type { SetterRole as StorySetter } from "./ui/story.ts";
 import { turnsFor } from "./ui/turns.ts";
 
 type SetterRole = "setterA" | "setterB";
@@ -26,6 +30,10 @@ const DRAW_STEPS = {
   waiting: "Waiting for the random number",
   drawing: "Drawing the paper",
 } as const;
+
+function storyFromAddressBar(): boolean {
+  return typeof window !== "undefined" && new URLSearchParams(window.location.search).has("story");
+}
 
 function focusFromAddressBar(): PaneId | null {
   if (typeof window === "undefined") return null;
@@ -44,15 +52,19 @@ export function App({ deployment }: { deployment: Deployment }) {
   const setterAction = useAction(feed.refresh);
   const centreAction = useAction(feed.refresh);
   const publicAction = useAction(feed.refresh);
+  const storyAction = useAction(feed.refresh);
 
   const [setterRole, setSetterRole] = useState<SetterRole>("setterA");
   const [centreRole, setCentreRole] = useState<CentreRole>("centre1");
   const [focus, setFocus] = useState<PaneId | null>(focusFromAddressBar);
+  const [story, setStory] = useState<boolean>(storyFromAddressBar);
+  const [lensesShown, setLensesShown] = useState(true);
 
   useEffect(() => {
-    const url = `${window.location.pathname}${window.location.search}${focus ? `#${focus}` : ""}`;
+    const search = story ? "?story" : "";
+    const url = `${window.location.pathname}${search}${focus ? `#${focus}` : ""}`;
     window.history.replaceState(null, "", url);
-  }, [focus]);
+  }, [focus, story]);
 
   const accounts = useMemo(() => {
     const roles = Object.keys(DEMO_ROLES) as DemoRole[];
@@ -69,9 +81,40 @@ export function App({ deployment }: { deployment: Deployment }) {
     names.set(accounts.public.address.toLowerCase(), "Public");
     return (address: string): string => names.get(address.toLowerCase()) ?? shortHex(address);
   }, [accounts]);
+  const roleOf = useMemo(() => {
+    const roles: StorySetter[] = ["setterA", "setterB"];
+    return (address: Address): StorySetter | null =>
+      roles.find((role) => accounts[role].address.toLowerCase() === address.toLowerCase()) ?? null;
+  }, [accounts]);
+  const seeds = useAsync(
+    async () => ({ setterA: await setterSeedFor(accounts.setterA), setterB: await setterSeedFor(accounts.setterB) }),
+    [accounts],
+  );
+
+  const lensCentreKeys = useAsync(() => centreKeysFor(accounts.centre1), [accounts]);
+  // Re-read the four views only when what they show can have changed.
+  const lensKey = feed.state
+    ? `${followedQuestion(feed.state)?.id}:${feed.state.lockedKeys.length}:${Object.keys(feed.state.revealedKeys).length}`
+    : "";
+  const lensTexts = useAsync(
+    async () =>
+      story && feed.state ? readLens(feed.state, accounts.centre1.address, lensCentreKeys, seeds, roleOf) : null,
+    [story, lensKey, lensCentreKeys, seeds],
+  );
+
+  const step = story && feed.state ? storyStep(feed.state, feed.now, local, nameOf, roleOf) : null;
+  // Story mode shows the setter it is talking about.
+  const storySetter = step?.setter;
+  useEffect(() => {
+    if (storySetter) setSetterRole(storySetter);
+  }, [storySetter]);
 
   const masthead = (
-    <Masthead network={chainName(deployment)} contract={deployment.zeroHour} contractPage={explorerUrl(deployment, deployment.zeroHour)} />
+    <Masthead network={chainName(deployment)} contract={deployment.zeroHour} contractPage={explorerUrl(deployment, deployment.zeroHour)}>
+      <button type="button" className="story-toggle" aria-pressed={story} onClick={() => setStory(!story)}>
+        Story mode
+      </button>
+    </Masthead>
   );
   const { state, now } = feed;
 
@@ -113,12 +156,33 @@ export function App({ deployment }: { deployment: Deployment }) {
     turn: turnFor(id),
     focused: focus === id,
     onFocus: (on: boolean) => setFocus(on ? id : null),
+    spotlit: step?.spotlight === id,
   });
   const shows = (id: PaneId): boolean => focus === null || focus === id;
 
   return (
     <Desk
       focus={focus}
+      spotlight={step !== null}
+      story={
+        step && (
+          <StoryBar
+            step={step}
+            ctx={ctx}
+            state={state}
+            accounts={accounts}
+            seeds={seeds}
+            roleOf={roleOf}
+            action={storyAction}
+            lensesShown={lensesShown}
+            onToggleLenses={() => setLensesShown(!lensesShown)}
+            onExit={() => setStory(false)}
+            lenses={
+              <Lenses state={state} now={now} centreName={DEMO_ROLES.centre1.label} texts={lensTexts} nameOf={nameOf} />
+            }
+          />
+        )
+      }
       band={
         <StatusBar
           state={state}
@@ -133,6 +197,7 @@ export function App({ deployment }: { deployment: Deployment }) {
             )
           }
           onJump={(timestamp) => void bandAction.run("Moving the local clock", "Clock moved.", () => jumpTo(deployment, timestamp))}
+          spotlit={step?.spotlight === "band"}
         />
       }
     >

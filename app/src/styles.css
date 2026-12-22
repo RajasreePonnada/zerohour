@@ -288,28 +288,32 @@ table {
   box-shadow: 0 0 0 1px var(--rule);
 }
 
-.pane[data-role="board"] {
+.pane[data-role="board"],
+.lens[data-role="board"] {
   --role: var(--board);
   --role-ink: var(--board-ink);
   --role-strong: var(--board-strong);
   --role-tint: var(--board-tint);
 }
 
-.pane[data-role="setter"] {
+.pane[data-role="setter"],
+.lens[data-role="setter"] {
   --role: var(--setter);
   --role-ink: var(--setter-ink);
   --role-strong: var(--setter-strong);
   --role-tint: var(--setter-tint);
 }
 
-.pane[data-role="centre"] {
+.pane[data-role="centre"],
+.lens[data-role="centre"] {
   --role: var(--centre);
   --role-ink: var(--centre-ink);
   --role-strong: var(--centre-strong);
   --role-tint: var(--centre-tint);
 }
 
-.pane[data-role="public"] {
+.pane[data-role="public"],
+.lens[data-role="public"] {
   --role: var(--public);
   --role-ink: var(--public-ink);
   --role-strong: var(--public-strong);
@@ -913,6 +917,295 @@ textarea {
   font-weight: 400;
 }
 
+/* --------------------------------------------------------------- story mode */
+
+.story-toggle {
+  align-self: center;
+  padding: 2px 9px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--ink);
+  font: 500 12.5px var(--ui);
+  cursor: pointer;
+}
+
+.story-toggle[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+
+.story {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 24px;
+  align-items: center;
+  padding: 10px 16px 12px;
+  background: var(--ink);
+  color: #fff;
+}
+
+.story-track {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 4px;
+  list-style: none;
+}
+
+.story-track li {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.story-track li.done {
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.story-track li.current {
+  background: #fff;
+}
+
+.story-where {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 12.5px;
+}
+
+.story-where strong {
+  color: #fff;
+  font-weight: 600;
+}
+
+.story-say {
+  max-width: 78ch;
+  margin-top: 2px;
+  font-family: var(--print);
+  font-size: 17px;
+  line-height: 1.35;
+}
+
+.story-act {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  text-align: right;
+}
+
+.story .button {
+  border-color: #fff;
+  background: #fff;
+  color: var(--ink);
+}
+
+.story .button:disabled {
+  border-color: rgba(255, 255, 255, 0.3);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.story button:focus-visible {
+  outline-color: #fff;
+}
+
+.story-wait,
+.story-hint,
+.story-notice {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 12.5px;
+}
+
+.story-notice:empty {
+  display: none;
+}
+
+.story-notice.error {
+  color: #ffc4c4;
+}
+
+.story-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 14px;
+}
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgba(255, 255, 255, 0.85);
+  font: 12.5px var(--ui);
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.4);
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+
+/* Story mode points at one pane and quiets the rest. */
+.pane,
+.band {
+  transition:
+    opacity 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.desk.has-spotlight .pane:not(.spotlit) {
+  opacity: 0.5;
+}
+
+.desk.has-spotlight .pane:not(.spotlit):hover,
+.desk.has-spotlight .pane:not(.spotlit):focus-within {
+  opacity: 1;
+}
+
+/* The pane story mode points at takes the top row; the other three sit below. */
+.desk.has-spotlight:not(.is-focused):has(.pane.spotlit) .panes {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 2fr) minmax(0, 1fr);
+}
+
+.desk.has-spotlight:not(.is-focused) .pane.spotlit {
+  grid-column: 1 / -1;
+  order: -1;
+}
+
+/* The story bar's button does what the band's buttons do. */
+.desk.has-spotlight .band-actions {
+  display: none;
+}
+
+.pane.spotlit {
+  box-shadow:
+    0 0 0 3px var(--role),
+    0 8px 28px rgba(26, 34, 64, 0.18);
+}
+
+.band.spotlit {
+  box-shadow:
+    0 0 0 3px var(--ink),
+    0 8px 28px rgba(26, 34, 64, 0.18);
+}
+
+/* One question, four views */
+.lenses {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.lenses-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 12.5px;
+}
+
+.lenses-head strong {
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.lens-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.lens {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding: 7px 10px 9px;
+  border-top: 5px solid var(--role);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.lens h3 {
+  color: var(--role-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.lens-body {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  animation: lens-in 0.45s ease;
+}
+
+.lens .q-text,
+.lens-hex {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.lens .q-text {
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.lens-hex {
+  color: var(--soft);
+  font-family: var(--hex);
+  font-size: 11px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.lens-label {
+  font-size: 13px;
+}
+
+.lens-note {
+  color: var(--soft);
+  font-size: 12px;
+}
+
+.lens-note.ok::before {
+  content: "\2713\00a0";
+  color: var(--role-strong);
+  font-weight: 700;
+}
+
+.lens-locked {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--soft);
+  font-size: 13px;
+}
+
+@keyframes lens-in {
+  from {
+    background: var(--role-tint);
+  }
+  to {
+    background: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pane,
+  .band {
+    transition: none;
+  }
+
+  .lens-body {
+    animation: none;
+  }
+}
+
 /* ------------------------------------------------------------ small screens */
 
 @media (max-width: 960px), (max-height: 620px) {
@@ -939,5 +1232,27 @@ textarea {
   .countdown {
     align-items: flex-start;
     text-align: left;
+  }
+
+  .story {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .story-act {
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .story-links {
+    justify-content: flex-start;
+  }
+
+  .lens-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .desk.has-spotlight:not(.is-focused):has(.pane.spotlit) .panes {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
   }
 }

@@ -29,13 +29,14 @@ export interface PaneProps {
   subRoles?: SubRoleChoice;
   focused: boolean;
   onFocus: (focused: boolean) => void;
+  spotlit?: boolean; // story mode is pointing at this pane
   children: ReactNode;
 }
 
-export function Pane({ id, turn, busy, notice, subRoles, focused, onFocus, children }: PaneProps) {
+export function Pane({ id, turn, busy, notice, subRoles, focused, onFocus, spotlit = false, children }: PaneProps) {
   const { label, sees } = PANES[id];
   return (
-    <section className="pane" data-role={id} aria-label={label}>
+    <section className={`pane${spotlit ? " spotlit" : ""}`} data-role={id} aria-label={label}>
       <header className="pane-head">
         <div className="pane-title">
           <h2>{label}</h2>
@@ -74,10 +75,19 @@ export function Pane({ id, turn, busy, notice, subRoles, focused, onFocus, child
   );
 }
 
-export function Desk({ band, focus, children }: { band: ReactNode; focus: PaneId | null; children: ReactNode }) {
+export interface DeskProps {
+  band: ReactNode;
+  story?: ReactNode; // the story strip, when story mode is on
+  spotlight?: boolean; // dims every pane but the one story mode points at
+  focus: PaneId | null;
+  children: ReactNode;
+}
+
+export function Desk({ band, story, spotlight = false, focus, children }: DeskProps) {
   return (
-    <main className={`desk${focus ? " is-focused" : ""}`}>
+    <main className={`desk${focus ? " is-focused" : ""}${spotlight ? " has-spotlight" : ""}`}>
       {band}
+      {story}
       <div className="panes">{children}</div>
     </main>
   );

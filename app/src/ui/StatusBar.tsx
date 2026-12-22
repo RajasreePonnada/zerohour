@@ -48,9 +48,10 @@ export interface StatusBarProps {
   masthead: ReactNode;
   onDraw: () => void;
   onJump: (timestamp: number) => void;
+  spotlit?: boolean; // story mode is pointing at the band
 }
 
-export function StatusBar({ state, now, local, busy, notice, masthead, onDraw, onJump }: StatusBarProps) {
+export function StatusBar({ state, now, local, busy, notice, masthead, onDraw, onJump, spotlit = false }: StatusBarProps) {
   const stage = stageOf(state, now);
   const progress = examProgress(state, now);
   const percent = Math.round(progress * 1000) / 10;
@@ -66,7 +67,7 @@ export function StatusBar({ state, now, local, busy, notice, masthead, onDraw, o
   const skipTo = local && (stage === "sealed" || stage === "exam") ? countdown?.until : undefined;
 
   return (
-    <header className="band">
+    <header className={`band${spotlit ? " spotlit" : ""}`}>
       <div className="band-top">
         <div className="band-id">
           {masthead}
