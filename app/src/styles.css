@@ -939,59 +939,76 @@ textarea {
 .story {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px 24px;
+  gap: 14px 32px;
   align-items: center;
-  padding: 10px 16px 12px;
+  padding: 12px 20px 18px;
   background: var(--ink);
   color: #fff;
 }
 
-.story-track {
+.story-top {
   display: flex;
   grid-column: 1 / -1;
-  gap: 4px;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.story-track {
+  display: flex;
+  flex: 1;
+  gap: 6px;
   list-style: none;
 }
 
 .story-track li {
   flex: 1;
-  height: 4px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.18);
+  min-width: 0;
+  padding-top: 7px;
+  overflow: hidden;
+  border-top: 4px solid rgba(255, 255, 255, 0.18);
+  color: rgba(255, 255, 255, 0.45);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .story-track li.done {
-  background: rgba(255, 255, 255, 0.55);
+  border-top-color: rgba(255, 255, 255, 0.55);
+  color: rgba(255, 255, 255, 0.7);
 }
 
 .story-track li.current {
-  background: #fff;
-}
-
-.story-where {
-  color: rgba(255, 255, 255, 0.7);
-  font-size: 12.5px;
-}
-
-.story-where strong {
+  border-top-color: #fff;
   color: #fff;
   font-weight: 600;
 }
 
-.story-say {
-  max-width: 78ch;
-  margin-top: 2px;
+.story-links {
+  display: flex;
+  gap: 16px;
+  padding-top: 7px;
+  white-space: nowrap;
+}
+
+.story-title {
   font-family: var(--print);
+  font-size: 32px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.12;
+}
+
+.story-line {
+  margin-top: 6px;
+  color: rgba(255, 255, 255, 0.78);
   font-size: 17px;
-  line-height: 1.35;
 }
 
 .story-act {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 5px;
-  text-align: right;
+  gap: 6px;
 }
 
 .story .button {
@@ -1003,84 +1020,71 @@ textarea {
 .story .button:disabled {
   border-color: rgba(255, 255, 255, 0.3);
   background: transparent;
-  color: rgba(255, 255, 255, 0.6);
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.story-go {
+  padding: 0.75rem 1.4rem;
+  font-size: 16px;
 }
 
 .story button:focus-visible {
   outline-color: #fff;
 }
 
-.story-wait,
-.story-hint,
-.story-notice {
+.story-wait {
   color: rgba(255, 255, 255, 0.7);
-  font-size: 12.5px;
-}
-
-.story-notice:empty {
-  display: none;
+  font-size: 15px;
 }
 
 .story-notice.error {
+  max-width: 34ch;
   color: #ffc4c4;
-}
-
-.story-links {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 4px 14px;
+  font-size: 13px;
+  text-align: right;
 }
 
 .link-button {
   padding: 0;
   border: 0;
   background: none;
-  color: rgba(255, 255, 255, 0.85);
+  color: rgba(255, 255, 255, 0.75);
   font: 12.5px var(--ui);
   text-decoration: underline;
-  text-decoration-color: rgba(255, 255, 255, 0.4);
+  text-decoration-color: rgba(255, 255, 255, 0.35);
   text-underline-offset: 0.15em;
   cursor: pointer;
 }
 
-/* Story mode points at one pane and quiets the rest. */
-.pane,
-.band {
-  transition:
-    opacity 0.3s ease,
-    box-shadow 0.3s ease;
+/* Story mode shows only the pane it is talking about, without its explanations
+   or its own buttons: the story button is the one thing to press. */
+.desk.has-spotlight .panes {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
 }
 
-.desk.has-spotlight .pane:not(.spotlit) {
-  opacity: 0.5;
-}
-
-.desk.has-spotlight .pane:not(.spotlit):hover,
-.desk.has-spotlight .pane:not(.spotlit):focus-within {
-  opacity: 1;
-}
-
-/* The pane story mode points at takes the top row; the other three sit below. */
-.desk.has-spotlight:not(.is-focused):has(.pane.spotlit) .panes {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-rows: minmax(0, 2fr) minmax(0, 1fr);
-}
-
-.desk.has-spotlight:not(.is-focused) .pane.spotlit {
-  grid-column: 1 / -1;
-  order: -1;
-}
-
-/* The story bar's button does what the band's buttons do. */
-.desk.has-spotlight .band-actions {
+.desk.has-spotlight .pane:not(.spotlit),
+.desk.has-spotlight .band .headline,
+.desk.has-spotlight .band-actions,
+.desk.has-spotlight .pane .sees,
+.desk.has-spotlight .pane .turn,
+.desk.has-spotlight .pane .pane-notice,
+.desk.has-spotlight .pane .enlarge,
+.desk.has-spotlight .pane .lede,
+.desk.has-spotlight .pane .aside,
+.desk.has-spotlight .pane .short,
+.desk.has-spotlight .pane .q-meta,
+.desk.has-spotlight .pane .facts,
+.desk.has-spotlight .pane .hex,
+.desk.has-spotlight .pane .button,
+.desk.has-spotlight .pane .part ~ .part,
+.desk.has-spotlight .checks th:nth-child(3),
+.desk.has-spotlight .checks td:nth-child(3) {
   display: none;
 }
 
-.pane.spotlit {
-  box-shadow:
-    0 0 0 3px var(--role),
-    0 8px 28px rgba(26, 34, 64, 0.18);
+.band {
+  transition: box-shadow 0.3s ease;
 }
 
 .band.spotlit {
@@ -1089,25 +1093,15 @@ textarea {
     0 8px 28px rgba(26, 34, 64, 0.18);
 }
 
-/* One question, four views */
+/* Who can read the question: four cards, a padlock or the question itself. */
 .lenses {
   display: grid;
   grid-column: 1 / -1;
-  gap: 6px;
-  margin-top: 2px;
+  gap: 8px;
 }
 
 .lenses-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 12px;
-  color: rgba(255, 255, 255, 0.7);
-  font-size: 12.5px;
-}
-
-.lenses-head strong {
-  color: #fff;
+  color: rgba(255, 255, 255, 0.85);
   font-size: 14px;
   font-weight: 600;
 }
@@ -1121,9 +1115,10 @@ textarea {
 .lens {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 8px;
   min-width: 0;
-  padding: 7px 10px 9px;
+  min-height: 108px;
+  padding: 10px 12px 12px;
   border-top: 5px solid var(--role);
   background: var(--paper);
   color: var(--ink);
@@ -1131,59 +1126,52 @@ textarea {
 
 .lens h3 {
   color: var(--role-ink);
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
 }
 
 .lens-body {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 5px;
-  animation: lens-in 0.45s ease;
-}
-
-.lens .q-text,
-.lens-hex {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  justify-content: center;
+  gap: 6px;
+  animation: lens-in 0.5s ease;
 }
 
 .lens .q-text {
-  font-size: 14px;
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 16px;
   line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
-.lens-hex {
-  color: var(--soft);
-  font-family: var(--hex);
-  font-size: 11px;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
+.lens-tag {
+  color: var(--role-ink);
+  font-size: 12.5px;
+  font-weight: 600;
 }
 
-.lens-label {
-  font-size: 13px;
-}
-
-.lens-note {
-  color: var(--soft);
-  font-size: 12px;
-}
-
-.lens-note.ok::before {
+.lens-tag::before {
   content: "\2713\00a0";
-  color: var(--role-strong);
-  font-weight: 700;
 }
 
-.lens-locked {
+.lens-shut {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   color: var(--soft);
-  font-size: 13px;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.padlock {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: var(--role);
 }
 
 @keyframes lens-in {
@@ -1196,7 +1184,6 @@ textarea {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pane,
   .band {
     transition: none;
   }
@@ -1238,21 +1225,28 @@ textarea {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .story-act {
-    align-items: flex-start;
-    text-align: left;
+  .story-top {
+    flex-direction: column;
+    gap: 8px;
   }
 
-  .story-links {
-    justify-content: flex-start;
+  .story-track {
+    width: 100%;
+  }
+
+  .story-act {
+    align-items: flex-start;
+  }
+
+  .story-title {
+    font-size: 26px;
   }
 
   .lens-row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .desk.has-spotlight:not(.is-focused):has(.pane.spotlit) .panes {
-    grid-template-columns: minmax(0, 1fr);
+  .desk.has-spotlight .panes {
     grid-template-rows: none;
   }
 }

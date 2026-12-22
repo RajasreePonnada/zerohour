@@ -130,43 +130,40 @@ export function StoryBar({ step, ctx, state, accounts, seeds, roleOf, action, le
 
   return (
     <section className="story" aria-label="Story mode">
-      <ol className="story-track" aria-label={`Chapter ${step.chapter + 1} of ${CHAPTERS.length}`}>
-        {CHAPTERS.map((title, index) => (
-          <li
-            key={title}
-            className={index < step.chapter ? "done" : index === step.chapter ? "current" : undefined}
-            aria-current={index === step.chapter ? "step" : undefined}
-          >
-            <span className="sr-only">{title}</span>
-          </li>
-        ))}
-      </ol>
-      <div className="story-main">
-        <p className="story-where">
-          Chapter {step.chapter + 1} of {CHAPTERS.length}. <strong>{CHAPTERS[step.chapter]}</strong>
-        </p>
-        <p className="story-say">{step.say}</p>
-      </div>
-      <div className="story-act">
-        {move ? (
-          <button type="button" className="button" disabled={!ready} onClick={go}>
-            {move.label}
-          </button>
-        ) : (
-          <span className="story-wait">{step.wait}</span>
-        )}
-        <span className={`story-notice ${action.notice?.kind ?? ""}`} aria-live="polite">
-          {action.busy ? `${action.busy}…` : (action.notice?.text ?? "")}
-        </span>
+      <div className="story-top">
+        <ol className="story-track" aria-label={`Step ${step.chapter + 1} of ${CHAPTERS.length}`}>
+          {CHAPTERS.map((name, index) => (
+            <li
+              key={name}
+              className={index < step.chapter ? "done" : index === step.chapter ? "current" : undefined}
+              aria-current={index === step.chapter ? "step" : undefined}
+            >
+              {name}
+            </li>
+          ))}
+        </ol>
         <span className="story-links">
-          {move && <span className="story-hint">Press → or Page Down</span>}
           <button type="button" className="link-button" onClick={onToggleLenses} aria-pressed={lensesShown}>
-            {lensesShown ? "Hide the four views" : "Show the four views"}
+            {lensesShown ? "Hide who can read" : "Show who can read"}
           </button>
           <button type="button" className="link-button" onClick={onExit}>
             Exit story
           </button>
         </span>
+      </div>
+      <div className="story-main" aria-live="polite">
+        <h2 className="story-title">{step.title}</h2>
+        <p className="story-line">{step.line}</p>
+      </div>
+      <div className="story-act">
+        {move ? (
+          <button type="button" className="button story-go" disabled={!ready} onClick={go} title="Or press the right arrow key">
+            {action.busy ? `${action.busy}…` : move.label}
+          </button>
+        ) : (
+          <span className="story-wait">{step.wait}</span>
+        )}
+        {action.notice?.kind === "error" && !action.busy && <span className="story-notice error">{action.notice.text}</span>}
       </div>
       {lensesShown && lenses}
     </section>

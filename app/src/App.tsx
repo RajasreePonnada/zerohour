@@ -178,7 +178,7 @@ export function App({ deployment }: { deployment: Deployment }) {
             onToggleLenses={() => setLensesShown(!lensesShown)}
             onExit={() => setStory(false)}
             lenses={
-              <Lenses state={state} now={now} centreName={DEMO_ROLES.centre1.label} texts={lensTexts} nameOf={nameOf} />
+              <Lenses state={state} texts={lensTexts} />
             }
           />
         )

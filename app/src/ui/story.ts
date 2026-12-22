@@ -9,16 +9,7 @@ import type { ExamState, NewQuestion, PaperSlot } from "../lib/zerohour.ts";
 import type { PaneId } from "./Desk.tsx";
 import { count, timeOfDay } from "./format.ts";
 
-export const CHAPTERS = [
-  "The bank",
-  "Sealed",
-  "Zero hour",
-  "Keys go out",
-  "Someone is late",
-  "A spare comes in",
-  "The exam ends",
-  "Anyone can check",
-] as const;
+export const CHAPTERS = ["Bank", "Sealed", "Zero hour", "Keys", "Late", "Spare", "End", "Check"] as const;
 
 export type SetterRole = "setterA" | "setterB";
 
@@ -34,7 +25,8 @@ export type StoryMove =
 
 export interface StoryStep {
   chapter: number; // index into CHAPTERS
-  say: string; // the caption: what is happening, in one or two sentences
+  title: string; // a few words: what is happening
+  line: string; // one short sentence: why it matters
   spotlight: PaneId | "band";
   setter?: SetterRole; // which setter the Setters pane should show
   move?: { label: string; doing: string; done: string; action: StoryMove };
@@ -48,6 +40,11 @@ export function heldSample(state: ExamState): NewQuestion | null {
   return easy && held && easy.size < easy.needed ? { box: 0, ...held } : null;
 }
 
+/// "2-minute" or "45-second", for the key window.
+function windowText(seconds: number): string {
+  return seconds % 60 === 0 ? `${seconds / 60}-minute` : `${seconds}-second`;
+}
+
 export function storyStep(
   state: ExamState,
   now: number,
@@ -56,81 +53,74 @@ export function storyStep(
   roleOf: (address: Address) => SetterRole | null,
 ): StoryStep {
   const stage = stageOf(state, now);
-  const number = (slot: PaperSlot): number => state.paper.indexOf(slot) + 1;
   const who = (slot: PaperSlot): string => nameOf(slot.setter);
   const skipTo = (to: number, label: string, done: string, waiting: string): Pick<StoryStep, "move" | "wait"> =>
-    local ? { move: { label, doing: "Moving the local clock", done, action: { kind: "jump", to } } } : { wait: waiting };
+    local ? { move: { label, doing: "Moving the clock", done, action: { kind: "jump", to } } } : { wait: waiting };
 
   if (stage === "open") {
     const short = state.boxes.some((box) => box.size < box.needed);
     if (short && heldSample(state)) {
       return {
         chapter: 0,
-        spotlight: "setter",
+        spotlight: "board",
         setter: "setterA",
-        say: "A setter encrypts a question in their own browser. Only scrambled text and two fingerprints ever reach the chain.",
-        move: { label: "Setter A submits a question", doing: "Encrypting and submitting", done: "Question submitted.", action: { kind: "submit" } },
+        title: "A setter adds a question",
+        line: "It's encrypted in their browser. The chain sees only scrambled text.",
+        move: { label: "Add the question", doing: "Encrypting", done: "Added.", action: { kind: "submit" } },
       };
     }
     if (short) {
-      return { chapter: 0, spotlight: "board", say: "The bank is still filling up.", wait: "Fill the bank with npm run seed, then come back." };
+      return { chapter: 0, spotlight: "board", title: "The bank is filling up", line: "Run npm run seed to fill it.", wait: "Waiting for questions" };
     }
     if (state.centres.length < 2) {
       return {
         chapter: 0,
         spotlight: "board",
-        say: "Each exam centre gives the board a public key. Question keys will later be locked to these, one copy per centre.",
-        move: { label: "Register the two centres", doing: "Registering the centres", done: "Centres registered.", action: { kind: "register" } },
+        title: "Centres join",
+        line: "Each centre gives the board a public key.",
+        move: { label: "Register the centres", doing: "Registering", done: "Registered.", action: { kind: "register" } },
       };
     }
-    const setters = new Set(state.questions.map((question) => question.setter.toLowerCase())).size;
     return {
       chapter: 0,
       spotlight: "board",
-      say: `${count(state.questions.length, "encrypted question")} from ${count(setters, "setter")}. The board can count them but can't read a single one. Sealing freezes the bank for good.`,
-      move: { label: "The board seals the bank", doing: "Sealing the bank", done: "Bank sealed.", action: { kind: "seal" } },
+      title: "The board seals the bank",
+      line: `${count(state.questions.length, "question")}. The board can't read any of them.`,
+      move: { label: "Seal the bank", doing: "Sealing", done: "Sealed.", action: { kind: "seal" } },
     };
   }
 
   if (stage === "lapsed") {
-    return {
-      chapter: 0,
-      spotlight: "band",
-      say: "The start time passed before the bank was sealed, so this exam can't run.",
-      wait: "Deploy a fresh exam to run the story again.",
-    };
+    return { chapter: 0, spotlight: "band", title: "Too late to seal", line: "Deploy a fresh exam to start again.", wait: "This exam can't run" };
   }
 
   if (stage === "sealed") {
     return {
       chapter: 1,
-      spotlight: "public",
-      say: "No paper exists yet, so there is nothing to steal. The public sees only scrambled text, and nobody knows which questions will be picked.",
-      ...skipTo(state.releaseTime, "Skip to zero hour", "It's zero hour.", `Zero hour is at ${timeOfDay(state.releaseTime)}.`),
+      spotlight: "board",
+      title: "No paper exists yet",
+      line: "So there's nothing to steal.",
+      ...skipTo(state.releaseTime, "Skip to zero hour", "Zero hour.", `Starts at ${timeOfDay(state.releaseTime)}`),
     };
   }
 
   if (stage === "zero-hour" || stage === "drawing") {
     return {
       chapter: 2,
-      spotlight: "band",
-      say: "Anyone can start the draw. Chainlink's random number picks the paper box by box, spares included, and nobody can choose it.",
+      spotlight: "centre",
+      title: "Zero hour",
+      line: "A public random number picks the paper. Nobody chooses it.",
       move: {
         label: stage === "drawing" ? "Finish the draw" : "Draw the paper",
-        doing: "Asking for the draw",
-        done: "Paper drawn.",
+        doing: "Drawing",
+        done: "Drawn.",
         action: { kind: "draw" },
       },
     };
   }
 
   if (stage === "missed") {
-    return {
-      chapter: 2,
-      spotlight: "band",
-      say: "Nobody drew the paper before the exam ended, so no paper was ever made.",
-      wait: "Deploy a fresh exam to run the story again.",
-    };
+    return { chapter: 2, spotlight: "band", title: "No draw, no paper", line: "Deploy a fresh exam to start again.", wait: "This exam can't run" };
   }
 
   if (stage === "exam") {
@@ -139,8 +129,9 @@ export function storyStep(
       return {
         chapter: 6,
         spotlight: "centre",
-        say: "Every centre can read the whole paper. Anyone watching the chain still sees only keys locked to the centres.",
-        ...skipTo(state.endTime, "Skip to the end of the exam", "The exam is over.", `The exam ends at ${timeOfDay(state.endTime)}.`),
+        title: "Every centre has the paper",
+        line: "The chain still shows only locked keys.",
+        ...skipTo(state.endTime, "Skip to the end", "Exam over.", `Ends at ${timeOfDay(state.endTime)}`),
       };
     }
 
@@ -148,35 +139,24 @@ export function storyStep(
     const heldBack = unposted.find((slot) => !slot.spare && spareLeft(state, slot.box)) ?? null;
     const onTime = unposted.filter((slot) => slot.id !== heldBack?.id && now <= slot.keyDeadline);
     if (onTime.length > 0) {
-      const spares = onTime.every((slot) => slot.spare);
       const owner = roleOf(onTime[0].setter) ?? undefined;
-      if (spares) {
+      if (onTime.every((slot) => slot.spare)) {
         return {
           chapter: 5,
-          spotlight: "setter",
+          spotlight: "centre",
           setter: owner,
-          say: `The spare's own setter, ${who(onTime[0])}, gets a fresh ${state.keyWindow} seconds and posts its key.`,
-          move: {
-            label: `${who(onTime[0])} posts the spare's key`,
-            doing: "Locking and posting keys",
-            done: "Spare's key posted.",
-            action: { kind: "post", ids: onTime.map((slot) => slot.id) },
-          },
+          title: "The spare's key arrives",
+          line: `${who(onTime[0])} posts it in time.`,
+          move: { label: "Post the spare's key", doing: "Posting", done: "Posted.", action: { kind: "post", ids: onTime.map((slot) => slot.id) } },
         };
       }
       return {
         chapter: 3,
         spotlight: "centre",
         setter: owner,
-        say: heldBack
-          ? `Setters lock every key to both centres, so only centres can open the paper. ${who(heldBack)} holds back question ${number(heldBack)} to show what happens when a key is late.`
-          : "Setters lock every key to both centres, so only centres can open the paper.",
-        move: {
-          label: heldBack ? "Setters post keys, all but one" : "Setters post their keys",
-          doing: "Locking and posting keys",
-          done: "Keys posted.",
-          action: { kind: "post", ids: onTime.map((slot) => slot.id) },
-        },
+        title: "Keys go to the centres",
+        line: heldBack ? "Locked so only centres can open them. One is held back." : "Locked so only centres can open them.",
+        move: { label: "Post the keys", doing: "Posting", done: "Posted.", action: { kind: "post", ids: onTime.map((slot) => slot.id) } },
       };
     }
 
@@ -185,13 +165,9 @@ export function storyStep(
         chapter: 4,
         spotlight: "centre",
         setter: roleOf(heldBack.setter) ?? undefined,
-        say: `${who(heldBack)} lets the ${state.keyWindow}-second key window run out on question ${number(heldBack)}.`,
-        ...skipTo(
-          heldBack.keyDeadline + 1,
-          "Let the key window run out",
-          "The key is late.",
-          `${who(heldBack)}'s key is due at ${timeOfDay(heldBack.keyDeadline)}.`,
-        ),
+        title: "A key is late",
+        line: `${who(heldBack)} misses the ${windowText(state.keyWindow)} window.`,
+        ...skipTo(heldBack.keyDeadline + 1, "Let it run late", "Late.", `Due at ${timeOfDay(heldBack.keyDeadline)}`),
       };
     }
 
@@ -201,11 +177,12 @@ export function storyStep(
       return {
         chapter: 5,
         spotlight: "centre",
-        say: "Anyone can bring in a spare. Which spare comes in was fixed by the same random number, so nobody gets to choose it.",
+        title: "A spare steps in",
+        line: "Chosen by the same random number, not by anyone.",
         move: {
-          label: `Bring in a spare for question ${number(replaceable)}`,
-          doing: "Bringing in a spare",
-          done: "Spare brought in.",
+          label: "Bring in the spare",
+          doing: "Bringing it in",
+          done: "Spare in.",
           action: { kind: "replace", box: replaceable.box, slot: replaceable.slot },
         },
       };
@@ -213,31 +190,29 @@ export function storyStep(
     const stuck = late[0] ?? unposted[0];
     return {
       chapter: 5,
-      spotlight: "setter",
+      spotlight: "centre",
       setter: roleOf(stuck.setter) ?? undefined,
-      say: `Question ${number(stuck)} has no spare left. ${who(stuck)} can still post the key until the exam ends.`,
-      move: {
-        label: `${who(stuck)} posts the late key`,
-        doing: "Locking and posting keys",
-        done: "Late key posted.",
-        action: { kind: "post", ids: [stuck.id] },
-      },
+      title: "No spare left",
+      line: `${who(stuck)} can still post until the end.`,
+      move: { label: "Post the late key", doing: "Posting", done: "Posted.", action: { kind: "post", ids: [stuck.id] } },
     };
   }
 
   if (stage === "revealing") {
     return {
       chapter: 6,
-      spotlight: "setter",
-      say: "After the end, setters make the bare keys public. The contract accepts only keys that match the fingerprints sealed before the exam.",
-      move: { label: "Make every key public", doing: "Making keys public", done: "Every key is public.", action: { kind: "reveal" } },
+      spotlight: "public",
+      title: "The exam ends",
+      line: "Keys go public. Each must match its seal.",
+      move: { label: "Make keys public", doing: "Publishing", done: "Public.", action: { kind: "reveal" } },
     };
   }
 
   return {
     chapter: 7,
     spotlight: "public",
-    say: "This browser redid every check from public data, without trusting the contract. The paper and the seven checks are in the Public pane.",
-    wait: "End of the story.",
+    title: "Anyone can check",
+    line: "Every check runs right here, in this browser.",
+    wait: "The end",
   };
 }
